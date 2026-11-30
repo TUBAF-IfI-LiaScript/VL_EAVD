@@ -2,7 +2,7 @@
 
 author:   Sebastian Zug & Bernhard Jung & Claude Code (Opus 5.5)
 email:    sebastian.zug@informatik.tu-freiberg.de & bernhard.jung@informatik.tu-freiberg.de
-version:  2.1.0
+version:  2.4.0
 language: de
 narrator: Deutsch Female
 
@@ -24,7 +24,7 @@ import:   https://raw.githubusercontent.com/TUBAF-IfI-LiaScript/VL_EAVD/master/c
 | **Veranstaltung:**       | @config.lecture                                                                                                                                    |
 | **Semester**             | @config.semester                                                                                                                                   |
 | **Hochschule:**          | `Technische Universität Freiberg`                                                                                                                  |
-| **Inhalte:**             | `open, with, Arbeitsordner, readline, strip, split, Kopfzeile, Fehlwerte, Lücken, Dictionary, KeyError, Dateien schreiben`                         |
+| **Inhalte:**             | `open, with, Arbeitsordner, Pfade, readline, strip, split, Kopfzeile, Fehlwerte, Lücken, Dictionary, Methoden für Dictionaries, KeyError, Dateien schreiben`                         |
 | **Link auf Repository:** | [https://github.com/TUBAF-IfI-LiaScript/VL_EAVD/blob/master/06_DateienLesen.md](https://github.com/TUBAF-IfI-LiaScript/VL_EAVD/blob/master/06_DateienLesen.md) |
 | **Autoren**              | @author                                                                                                                                            |
 
@@ -104,7 +104,73 @@ with open(dateiname) as datei:
 > **Auf Ihrem Rechner:** Enthält eine Datei Umlaute, schreiben Sie `open(dateiname, encoding="utf-8")`. Windows liest bis Python 3.14 sonst mit einer anderen Zeichentabelle, und aus „ü“ wird „Ã¼“. Die DWD-Messdateien enthalten nur einfache Zeichen.
 
 --{{0}}--
-`with` sorgt dafür, dass die Datei auch dann geschlossen wird, wenn unterwegs ein Fehler auftritt. Ohne `with` müsste man am Ende `datei.close()` schreiben und dürfte es nie vergessen. `strip()` entfernt Leerzeichen und Zeilenumbrüche am Anfang und am Ende eines Texts, nicht in der Mitte. Die Angabe `encoding` nennt die Zeichentabelle, mit der Python die Bytes der Datei in Buchstaben übersetzt. Auf Linux und macOS ist UTF-8 ohnehin Standard, auf Windows erst ab Python 3.15. Mit `encoding="utf-8"` läuft Ihr Programm überall gleich.
+`strip()` entfernt Leerzeichen und Zeilenumbrüche am Anfang und am Ende eines Texts, nicht in der Mitte. Die Angabe `encoding` nennt die Zeichentabelle, mit der Python die Bytes der Datei in Buchstaben übersetzt. Auf Linux und macOS ist UTF-8 ohnehin Standard, auf Windows erst ab Python 3.15. Mit `encoding="utf-8"` läuft Ihr Programm überall gleich.
+
+### Was macht with?
+
+> **`with` schließt die Datei automatisch, sobald der eingerückte Block endet, auch wenn darin ein Fehler auftritt.**
+
+Der Fachbegriff ist **with-Anweisung**. Was hinter `with` steht, hier `open(...)`, heißt **Kontextmanager**: Er legt fest, was beim Betreten und beim Verlassen des Blocks passiert. Bei einer Datei heißt das: öffnen und wieder schließen.
+
+<!-- data-type="none" -->
+| Zeile im Programm                     | Zustand der Datei                       |
+| :------------------------------------ | :-------------------------------------- |
+| `with open(dateiname) as datei:`      | geöffnet, sie heißt jetzt `datei`       |
+| eingerückter Block                    | offen, Sie können lesen                 |
+| erste Zeile ohne Einrückung           | geschlossen, das Gelesene bleibt in den Variablen |
+
+```python main.py
+dateiname = "ausschnitt.txt"
+with open(dateiname) as datei:
+    kopf = datei.readline()
+    print("im Block:   geschlossen?", datei.closed)
+print("nach Block: geschlossen?", datei.closed)
+print(kopf[0:22])
+datei.readline()
+```
+@LIA.eval(`["ausschnitt.txt", "main.py"]`, `none`, `python3 main.py`)
+
+`datei.readline()` liest eine einzelne Zeile, mehr dazu gleich. `kopf` ist nach dem Block noch da, die Datei aber zu. Die letzte Zeile scheitert deshalb mit `ValueError: I/O operation on closed file.`: Wer weiterlesen will, muss das innerhalb des Blocks tun.
+
+--{{0}}--
+Eine offene Datei ist wie ein ausgeliehenes Buch: Solange Ihr Programm sie hält, kann es auf Windows zum Beispiel passieren, dass Excel sie nicht speichern darf. Beim Schreiben landet der Text oft erst beim Schließen wirklich auf der Festplatte. Ohne `with` schreibt man `datei = open(dateiname)` und am Ende `datei.close()`. Das vergisst man leicht, und bricht das Programm vorher mit einem Fehler ab, wird `close()` nie erreicht. `with` erledigt das in jedem Fall. `datei.closed` hat keine Klammern: Es ist keine Methode, sondern eine Eigenschaft der Datei, die nur nachgeschlagen wird.
+
+### Pfadangaben: relativ und absolut
+
+> **Ein Pfad beschreibt den Weg zur Datei. Ein relativer Pfad beginnt im Arbeitsordner, ein absoluter an der Wurzel des Laufwerks.**
+
+So liegen die Dateien im Repository dieses Kurses:
+
+```text
+VL_EAVD/
+├── data/
+│   └── fichtelberg/
+│       └── produkt_klima_tag_…_01358.txt
+└── examples/
+    └── 06_DateienLesen/
+        └── frosttage.py
+```
+
+<!-- data-type="none" -->
+| Terminal steht in            | Pfad zur Messdatei                                   | Art     |
+| :--------------------------- | :--------------------------------------------------- | :------ |
+| `VL_EAVD`                    | `data/fichtelberg/produkt_…txt`                      | relativ |
+| `examples/06_DateienLesen`   | `../../data/fichtelberg/produkt_…txt`                | relativ |
+| egal                         | `C:/Users/anna/VL_EAVD/data/fichtelberg/produkt_…txt` | absolut |
+
+`..` heißt „eine Ebene höher“, `/` trennt die Ordner. Ein absoluter Pfad funktioniert nur auf dem Rechner, auf dem er geschrieben wurde. Für Programme, die Sie weitergeben, deshalb relative Pfade.
+
+```python main.py
+print("C:\temp\neu.txt")
+print("C:/temp/neu.txt")
+print(r"C:\temp\neu.txt")
+```
+@LIA.eval(`["main.py"]`, `none`, `python3 main.py`)
+
+Windows zeigt Pfade mit umgekehrtem Schrägstrich (Backslash), etwa `C:\temp\neu.txt`. In einem Python-Text leitet der Backslash aber Sonderzeichen ein: `\t` ist ein Tabulator, `\n` ein Zeilenumbruch. Abhilfe: `/` schreiben, das versteht Python auch auf Windows, oder ein `r` vor den Text setzen („raw“, roh).
+
+--{{0}}--
+Auf Linux und macOS beginnt ein absoluter Pfad mit `/`, etwa `/home/anna/VL_EAVD/...`, auf Windows mit dem Laufwerksbuchstaben. Den Arbeitsordner zeigt `os.getcwd()`, wie auf der Folie davor. In VS Code können Sie mit der rechten Maustaste auf eine Datei „Relativen Pfad kopieren“ wählen; der gilt dann ab dem geöffneten Ordner. Wer Pfade im Programm zusammensetzen will, findet dafür die Bibliothek `pathlib`; für diesen Kurs reichen `/` und `..`.
 
 ### Typische Fehlvorstellung: Die Datei liegt doch daneben
 
@@ -121,19 +187,15 @@ EAVD/                       ← in VS Code geöffneter Ordner
 
 Der **Arbeitsordner** ist der Ordner, in dem das Terminal gerade steht. Das Terminal zeigt ihn vor dem `>` an.
 
-Im Terminal steht `EAVD>`, und Sie starten `python vl06/main.py`. Legen Sie sich fest, **bevor** Sie weiterlesen: Was passiert?
+Im Terminal steht `EAVD>`, und Sie starten `python vl06/main.py`. Das Ergebnis:
 
-[( )] Das Programm gibt die fünf Zeilen aus.
-[(X)] `FileNotFoundError: [Errno 2] No such file or directory: 'ausschnitt.txt'`
-[( )] Python legt eine leere Datei `ausschnitt.txt` an.
-***
+```text
+FileNotFoundError: [Errno 2] No such file or directory: 'ausschnitt.txt'
+```
+
 Ein Dateiname ohne Ordner gilt ab dem **Arbeitsordner** (`EAVD`). Wo das Programm liegt, spielt keine Rolle. Python sucht also `EAVD/ausschnitt.txt`, und die gibt es nicht.
 
 Abhilfe: im Terminal erst `cd vl06` (wechselt in den Unterordner), dann `python main.py`. Oder in VS Code gleich den Ordner `vl06` öffnen.
-***
-
-                                     {{1}}
-*******************************************************************************
 
 <!-- style="max-width: 560px; display: block; margin: auto" -->
 ```ascii
@@ -149,12 +211,10 @@ Abhilfe: im Terminal erst `cd vl06` (wechselt in den Unterordner), dann `python 
 +---------------------------------------------------+
 ```
 
-*******************************************************************************
-
 --{{0}}--
 Auch der Knopf „Python-Datei ausführen“ oben rechts in VS Code startet das Programm im geöffneten Ordner, nicht im Ordner des Programms. Wer das ändern möchte, setzt in den Einstellungen `python.terminal.executeInFileDir`. Den aktuellen Arbeitsordner zeigt `import os` und `print(os.getcwd())`. Die Fehlermeldung nennt den Namen so, wie er im Programm steht, also ohne Ordner. Wo Python tatsächlich gesucht hat, verrät erst `os.getcwd()`.
 
-## Eine Zeile zerlegen
+### Jetzt das Verarbeiten - Eine Zeile zerlegen
 
 ```text -ausschnitt.txt
 STATIONS_ID;MESS_DATUM;QN_3;  FX;  FM;QN_4; RSK;RSKF; SDK;SHK_TAG;  NM; VPM;  PM; TMK; UPM; TXK; TNK; TGK;eor
@@ -190,19 +250,18 @@ Die Teile behalten ihre Leerzeichen: `teile[16]` ist `"   -6.2"`. Für `float` i
 
 > **Typische Fehlvorstellung:** _„Eine Zeile aus der Datei besteht schon aus Spalten.“_
 
-Legen Sie sich fest, **bevor** Sie weiterlesen: Was liefert `zeile[1]` — **ohne** vorheriges `split`?
+```text
+zeile      →  "       1358;18930309;-999;…"
+zeile[1]   →  " "            das zweite Zeichen
+teile[1]   →  "18930309"     das zweite Teil nach split(";")
+```
 
-[( )] `"18930309"`, die zweite Spalte
-[(X)] `" "`, ein einzelnes Leerzeichen
-[( )] eine Fehlermeldung
-***
-Für Python ist die Zeile ein **Text** wie jeder andere. `zeile[1]` ist das zweite **Zeichen**, und die Zeile beginnt mit sieben Leerzeichen. Spalten entstehen erst durch `split(";")`.
-***
+Ohne `split` liefert `zeile[1]` nicht das Datum `"18930309"`, sondern `" "`, ein einzelnes Leerzeichen. Für Python ist die Zeile ein **Text** wie jeder andere. `zeile[1]` ist das zweite **Zeichen**, und die Zeile beginnt mit sieben Leerzeichen. Spalten entstehen erst durch `split(";")`.
 
 --{{0}}--
 Dasselbe kennen Sie aus der Tabellenkalkulation beim Import: Ohne Angabe des Trennzeichens landet die ganze Zeile in einer Zelle. Probieren Sie es im Programm oben aus, indem Sie `print(zeile[1])` ergänzen.
 
-## Kopfzeile und Fehlwerte
+### Kopfzeile und Fehlwerte
 
 ```text -ausschnitt.txt
 STATIONS_ID;MESS_DATUM;QN_3;  FX;  FM;QN_4; RSK;RSKF; SDK;SHK_TAG;  NM; VPM;  PM; TMK; UPM; TXK; TNK; TGK;eor
@@ -318,11 +377,128 @@ Die letzte Zeile scheitert mit `KeyError: '1948'`: Nach einem Schlüssel, den es
 --{{0}}--
 Die Zahlen im Bild sind die Frosttage auf dem Fichtelberg, die wir heute ausrechnen; 127 kennen Sie aus Vorlesung 03. Das Programm darunter nimmt Werte aus Freiberg, die uns gleich wieder begegnen. Ein Dictionary hat keine Positionen 0, 1, 2 wie eine Liste, man greift immer über den Schlüssel zu. Jeder Schlüssel kommt höchstens einmal vor: Wer `frost["2024"]` ein zweites Mal etwas zuweist, überschreibt den alten Wert. `for jahr in frost:` liefert die Schlüssel in der Reihenfolge, in der sie eingetragen wurden.
 
+### Funktionen und Methoden für Dictionaries
+
+Wie bei Listen in Vorlesung 05: Eine **Funktion** bekommt das Dictionary in Klammern, eine **Methode** steht mit Punkt dahinter. Keine davon verändert `frost`.
+
+<!-- data-type="none" -->
+| Art      | Beispiel                       | liefert bei `frost = {"1900": 192, "1950": 176, "2024": 127}` |
+| :------- | :----------------------------- | :-------------------------------------------------------- |
+| Funktion | `len(frost)`                   | `3`, die Anzahl der Einträge                              |
+| Methode  | `frost.keys()`                 | die Schlüssel `"1900"`, `"1950"`, `"2024"`                |
+| Methode  | `frost.values()`               | die Werte `192`, `176`, `127`                             |
+| Funktion | `max(frost.values())`, `sum`   | `192`, `495`                                              |
+| Funktion | `sorted(frost.values())`       | eine neue, sortierte Liste `[127, 176, 192]`              |
+| Methode  | `frost.items()`                | Paare aus Schlüssel und Wert                              |
+| Methode  | `frost.get("1913", 0)`         | den Wert oder, wenn der Schlüssel fehlt, `0` statt `KeyError` |
+
+```python main.py
+frost = {"1900": 192, "1950": 176, "2024": 127}
+print(len(frost), max(frost.values()), sum(frost.values()))
+print(sorted(frost.values()))
+for jahr, anzahl in frost.items():
+    print(jahr, anzahl)
+print("1913" in frost, frost.get("1913", "keine Daten"))
+```
+@LIA.eval(`["main.py"]`, `none`, `python3 main.py`)
+
+`for jahr, anzahl in frost.items():` liefert in jedem Durchlauf ein Paar und verteilt es auf zwei Namen: den Schlüssel auf `jahr`, den Wert auf `anzahl`.
+
+--{{0}}--
+`max(frost)` ohne `.values()` liefert den größten **Schlüssel**, also `"2024"`, nicht die meisten Frosttage. Wer wissen will, in welchem Jahr die 192 gezählt wurden, durchläuft `items()` und merkt sich das Jahr, wie beim wärmsten Tag. `keys()` und `values()` liefern keine echte Liste, sondern eine Ansicht auf das Dictionary; `list(frost.values())` macht eine Liste daraus. Bei `get` ist der zweite Wert frei wählbar: `frost.get("1913", "keine Daten")` passt für die Lücke 1911 bis 1914 besser als eine 0, denn null Frosttage und keine Messung sind zwei verschiedene Aussagen. Im Live Hacking schreiben wir den Fall trotzdem ausdrücklich mit `if ... not in` hin, damit man sieht, was passiert.
+
+### Üben: Fehler finden bei Dictionaries
+
+Alle drei Programme sollen die Frosttage pro Jahr zählen und `Frosttage: {'1947': 2, '1948': 1}` ausgeben. Zwei melden einen Fehler, eines läuft ohne Meldung falsch. Das richtige Muster: erst mit `in` prüfen, ob das Jahr schon ein Fach hat, und es sonst mit 0 anlegen.
+
+**1.**
+
+```python main.py
+zeilen = ["19470105;-3.2", "19470106;1.4",
+          "19470107;-0.8", "19480102;-2.1"]
+frost = {}
+for zeile in zeilen:
+    teile = zeile.split(";")
+    jahr = teile[0][0:4]
+    minimum = float(teile[1])
+    if jahr not in frost:
+        frost.append(jahr)
+    if minimum < 0:
+        frost[jahr] = frost[jahr] + 1
+print("Frosttage:", frost)
+```
+@LIA.eval(`["main.py"]`, `none`, `python3 main.py`)
+
+**2.**
+
+```python main.py
+zeilen = ["19470105;-3.2", "19470106;1.4",
+          "19470107;-0.8", "19480102;-2.1"]
+frost = {}
+for zeile in zeilen:
+    teile = zeile.split(";")
+    jahr = teile[0][0:3]
+    minimum = float(teile[1])
+    if jahr not in frost:
+        frost[jahr] = 0
+    if minimum < 0:
+        frost[jahr] = frost[jahr] + 1
+print("Frosttage:", frost)
+```
+@LIA.eval(`["main.py"]`, `none`, `python3 main.py`)
+
+**3.**
+
+```python main.py
+zeilen = ["19470105;-3.2", "19470106;1.4",
+          "19470107;-0.8", "19480102;-2.1"]
+frost = {}
+for zeile in zeilen:
+    teile = zeile.split(";")
+    jahr = teile[0][0:4]
+    minimum = float(teile[1])
+    if jahr not in frost:
+        frost["jahr"] = 0
+    if minimum < 0:
+        frost[jahr] = frost[jahr] + 1
+print("Frosttage:", frost)
+```
+@LIA.eval(`["main.py"]`, `none`, `python3 main.py`)
+
+<details>
+<summary>**Lösung**</summary>
+
+1. `AttributeError: 'dict' object has no attribute 'append'`: `append` gibt es nur für Listen. Ein Fach im Dictionary legt man mit `frost[jahr] = 0` an.
+2. Ausgabe `{'194': 3}`: `[0:3]` schneidet nur drei Zeichen ab. Alle Jahre der 1940er landen im selben Fach, ohne Fehlermeldung.
+3. `KeyError: '1947'`: `frost["jahr"]` legt ein Fach mit dem **Text** `"jahr"` an, nicht mit dem Jahr aus der Variablen. Das Fach `"1947"` gibt es deshalb nie.
+
+Das richtige Programm zum Vergleich:
+
+```python
+zeilen = ["19470105;-3.2", "19470106;1.4",
+          "19470107;-0.8", "19480102;-2.1"]
+frost = {}
+for zeile in zeilen:
+    teile = zeile.split(";")
+    jahr = teile[0][0:4]
+    minimum = float(teile[1])
+    if jahr not in frost:
+        frost[jahr] = 0
+    if minimum < 0:
+        frost[jahr] = frost[jahr] + 1
+print("Frosttage:", frost)
+```
+
+</details>
+
+--{{0}}--
+Der stille Fehler ist der gefährlichste: Ein falscher Schlüssel legt einfach ein neues Fach an, und das fällt nur auf, wenn man das Ergebnis mit einer bekannten Zahl vergleicht. Deshalb prüfen wir gleich im Live Hacking ein Jahr mit bekanntem Ergebnis, 127 Frosttage für 2024.
+
 ## Die ganze Datei
 
 Jetzt das Versprechen aus Vorlesung 05: der wärmste Tag für **alle** Jahre, in einem einzigen Durchlauf mit einem Dictionary.
 
-Die Datei liegt im Repository unter `data/fichtelberg/`. Auf Ihrem Rechner hängt der Pfad vom Arbeitsordner ab: vom Hauptordner des Repositorys aus `data/fichtelberg/…`, aus `examples/06_DateienLesen/` heraus `../../data/fichtelberg/…` (`..` heißt „eine Ebene höher“). Hier auf dem Server holt die eingeklappte Datei `hole_daten.py` sie vorher aus dem Repository.
+Die Datei liegt im Repository unter `data/fichtelberg/`; welchen Pfad Sie auf Ihrem Rechner brauchen, zeigt die Folie „Pfadangaben“. Hier auf dem Server holt die eingeklappte Datei `hole_daten.py` sie vorher aus dem Repository.
 
 ```python -hole_daten.py
 import os
@@ -364,6 +540,7 @@ Die Messreihe beginnt 1890 und endet 2025. Die Ausgabe nennt aber nur [[132]] Ja
 --{{0}}--
 Kein `hoechst = -100` mehr wie in Vorlesung 05: Das erste Maximum eines Jahres wird einfach eingetragen, weil das Jahr noch nicht `in hoechst` ist. Das Dictionary übernimmt die Rolle der parallelen Listen aus Vorlesung 05, `hoechst` und `datum` haben dieselben Schlüssel. Zum Ausprobieren: Ergänzen Sie das Programm so, dass es den wärmsten Tag der gesamten Messreihe ausgibt. Zur Kontrolle: 30,8 °C am 27. Juli 1983.
 
+
 ## Live Hacking: Frosttage seit 1890
 
 > [!NOTE] ❓ Aufgabe
@@ -403,6 +580,8 @@ Die zweite Frage lässt der Pseudocode bewusst offen. Schritt 1 zeigt, warum sie
 *******************************************************************************
 
 ### Schritt 1 - Zählen pro Jahr
+
+Die eingeklappte Datei `hole_daten.py` lädt nur die Messdatei auf den Server; auf Ihrem Rechner liegt sie schon im Repository.
 
 ```python -hole_daten.py
 import os
@@ -445,7 +624,7 @@ if jahr not in frost:
 ***
 
 --{{0}}--
-Kürzer geht es mit `frost[jahr] = frost.get(jahr, 0) + 1`: `get` liefert den Wert zum Schlüssel oder, wenn es ihn nicht gibt, die angegebene 0. `get` lernen Sie in Vorlesung 09 kennen, heute schreiben wir den Fall ausdrücklich hin.
+Kürzer geht es mit `frost[jahr] = frost.get(jahr, 0) + 1`: `get` liefert den Wert zum Schlüssel oder, wenn es ihn nicht gibt, die angegebene 0. `get` kennen Sie aus dem Abschnitt zum Dictionary; hier schreiben wir den Fall ausdrücklich hin, damit man sieht, was passiert.
 
 ### Schritt 2 - Fächer anlegen
 
@@ -556,16 +735,9 @@ for jahr in ["1947", "1948", "1949"]:
 ```
 @LIA.eval(`["hole_daten.py", "main.py"]`, `none`, `sh -c "python3 hole_daten.py && python3 main.py"`)
 
-Legen Sie sich fest, **bevor** Sie das Programm ausführen: Wie viele Frosttage meldet es jetzt für 1948?
-
-[( )] etwa 100, wie 1947 und 1949
-[( )] 366, wie vorher
-[(X)] 0
-***
-Im ganzen Jahr 1948 steht in der Spalte `TNK` nur `-999`, das Tagesminimum wurde nicht gemessen; den Grund nennt die Datei nicht. Das Programm überspringt die Fehlwerte korrekt und zählt deshalb null. Das Ergebnis ist **rechnerisch richtig und inhaltlich falsch**: „null Frosttage“ und „keine Messung“ sind zwei verschiedene Aussagen.
+Für 1948 meldet das Programm jetzt **0** Frosttage, für 1947 und 1949 dagegen 119 und 97. Im ganzen Jahr 1948 steht in der Spalte `TNK` nur `-999`, das Tagesminimum wurde nicht gemessen; den Grund nennt die Datei nicht. Das Programm überspringt die Fehlwerte korrekt und zählt deshalb null. Das Ergebnis ist **rechnerisch richtig und inhaltlich falsch**: „null Frosttage“ und „keine Messung“ sind zwei verschiedene Aussagen.
 
 Abhilfe in Schritt 4: In einem zweiten Dictionary `messtage` mitzählen, an wie vielen Tagen überhaupt gemessen wurde.
-***
 
 ### Schritt 4 - Messtage zählen
 

@@ -387,12 +387,16 @@
     "Dateien lesen",
     "Rückblick",
     "Eine Datei öffnen",
+    "Was macht with?",
+    "Pfadangaben: relativ und absolut",
     "Typische Fehlvorstellung: Die Datei liegt doch daneben",
-    "Eine Zeile zerlegen",
+    "Jetzt das Verarbeiten - Eine Zeile zerlegen",
     "Typische Fehlvorstellung: Die Zeile ist schon eine Tabelle",
     "Kopfzeile und Fehlwerte",
     "Typische Fehlvorstellung: Jeder Tag hat eine Zeile",
     "Das Dictionary",
+    "Funktionen und Methoden für Dictionaries",
+    "Üben: Fehler finden bei Dictionaries",
     "Die ganze Datei",
     "Live Hacking: Frosttage seit 1890",
     "Pseudocode",
@@ -1532,18 +1536,29 @@
    "name": "Dictionary",
    "linie": "typen",
    "vl": 6,
-   "abschnitt": 9,
+   "abschnitt": 11,
    "ebene": 1,
    "code": false,
    "erklaerung": "Ordnet Schlüsseln Werte zu: {\"1947\": 119}. Ein Durchlauf, ein Eintrag pro Jahr.",
    "fehlvorstellung": null
   },
   {
+   "id": "dictmethoden",
+   "name": "Methoden für Dictionaries",
+   "linie": "typen",
+   "vl": 6,
+   "abschnitt": 12,
+   "ebene": 2,
+   "code": false,
+   "erklaerung": "len, keys(), values(), items(), get: auswerten, ohne das Dictionary zu verändern. get liefert einen Ersatzwert statt KeyError.",
+   "fehlvorstellung": "„max(frost) liefert die meisten Frosttage.“"
+  },
+  {
    "id": "keyerror",
    "name": "KeyError, in",
    "linie": "typen",
    "vl": 6,
-   "abschnitt": 9,
+   "abschnitt": 11,
    "ebene": 2,
    "code": false,
    "erklaerung": "Nach einem fehlenden Schlüssel kann man nicht fragen; vorher mit in prüfen.",
@@ -1554,7 +1569,7 @@
    "name": "Zwischenbilanz Datentypen",
    "linie": "typen",
    "vl": 6,
-   "abschnitt": 20,
+   "abschnitt": 24,
    "ebene": 2,
    "code": false,
    "erklaerung": "int, float, str, bool, list, range, dict — mit Herkunft im Datensatz und typischer Falle.",
@@ -1726,6 +1741,17 @@
    "fehlvorstellung": null
   },
   {
+   "id": "with",
+   "name": "with-Anweisung",
+   "linie": "daten",
+   "vl": 6,
+   "abschnitt": 4,
+   "ebene": 2,
+   "code": false,
+   "erklaerung": "Schließt die Datei automatisch am Ende des eingerückten Blocks, auch bei einem Fehler. open(...) ist dabei der Kontextmanager.",
+   "fehlvorstellung": "„Nach dem with-Block kann ich weiter aus der Datei lesen.“"
+  },
+  {
    "id": "strip",
    "name": "readline & strip",
    "linie": "daten",
@@ -1741,7 +1767,7 @@
    "name": "split",
    "linie": "daten",
    "vl": 6,
-   "abschnitt": 5,
+   "abschnitt": 7,
    "ebene": 1,
    "code": true,
    "erklaerung": "Zerlegt eine Zeile am Trennzeichen in eine Liste von Texten.",
@@ -1752,7 +1778,7 @@
    "name": "Kopfzeile",
    "linie": "daten",
    "vl": 6,
-   "abschnitt": 7,
+   "abschnitt": 9,
    "ebene": 2,
    "code": false,
    "erklaerung": "Mit datei.readline() überspringen — sonst scheitert float an \" TNK\".",
@@ -1763,7 +1789,7 @@
    "name": "Lücke",
    "linie": "daten",
    "vl": 6,
-   "abschnitt": 8,
+   "abschnitt": 10,
    "ebene": 1,
    "code": false,
    "erklaerung": "Fehlende Tage fehlen ganz, statt als -999 zu erscheinen. Fichtelberg: 1910 bis 1915.",
@@ -1774,7 +1800,7 @@
    "name": "Messtage zählen",
    "linie": "daten",
    "vl": 6,
-   "abschnitt": 16,
+   "abschnitt": 20,
    "ebene": 2,
    "code": false,
    "erklaerung": "Ein zweites Dictionary zählt die Tage mit Messwert. Verglichen werden nur Jahre mit genug Messtagen: Freiberg 1948 hat null.",
@@ -1785,7 +1811,7 @@
    "name": "Datei schreiben",
    "linie": "daten",
    "vl": 6,
-   "abschnitt": 18,
+   "abschnitt": 22,
    "ebene": 1,
    "code": false,
    "erklaerung": "open(..., \"w\") und datei.write — ohne automatischen Zeilenumbruch.",
@@ -1796,7 +1822,7 @@
    "name": "das lange Skript",
    "linie": "daten",
    "vl": 6,
-   "abschnitt": 19,
+   "abschnitt": 23,
    "ebene": 2,
    "code": false,
    "erklaerung": "Fichtelberg und Freiberg als kopierte Blöcke — funktioniert, ist aber schwer zu ändern.",
@@ -1818,11 +1844,22 @@
    "name": "Pfad",
    "linie": "daten",
    "vl": 6,
-   "abschnitt": 4,
+   "abschnitt": 6,
    "ebene": 1,
    "code": false,
    "erklaerung": "Ein Dateiname ohne Ordner gilt ab dem Arbeitsordner, in dem das Terminal steht — nicht ab dem Ordner des Programms.",
    "fehlvorstellung": "„Ein Dateiname bezieht sich auf den Ordner des Programms.“"
+  },
+  {
+   "id": "pfadarten",
+   "name": "Relativer und absoluter Pfad",
+   "linie": "daten",
+   "vl": 6,
+   "abschnitt": 5,
+   "ebene": 2,
+   "code": false,
+   "erklaerung": "Relativ ab dem Arbeitsordner (data/…, ../../data/…), absolut ab der Wurzel des Laufwerks. In Python-Texten / statt \\ schreiben oder r\"…\".",
+   "fehlvorstellung": "„Ein Pfad, der bei mir läuft, läuft überall.“"
   },
   {
    "id": "loadtxt",
@@ -2704,6 +2741,21 @@
    "text": "vervollständigt"
   },
   {
+   "von": "open",
+   "nach": "with",
+   "text": "schließen mit"
+  },
+  {
+   "von": "dict",
+   "nach": "dictmethoden",
+   "text": "auswerten mit"
+  },
+  {
+   "von": "methode",
+   "nach": "dictmethoden",
+   "text": "auch für"
+  },
+  {
    "von": "langesskript",
    "nach": "funktion",
    "text": "zerlegt in"
@@ -2852,6 +2904,11 @@
    "von": "pfad",
    "nach": "open",
    "text": "entscheidet über"
+  },
+  {
+   "von": "pfad",
+   "nach": "pfadarten",
+   "text": "relativ oder absolut"
   },
   {
    "von": "pip",
