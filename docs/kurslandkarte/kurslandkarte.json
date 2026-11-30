@@ -1,5 +1,5 @@
 {
- "stand": "28.11.2026",
+ "stand": "30.11.2026",
  "version": "0.5.2",
  "kurs": {
   "basis": "https://liascript.github.io/course/?https://raw.githubusercontent.com/TUBAF-IfI-LiaScript/VL_EAVD/master/",
@@ -377,8 +377,8 @@
    "woche_tage": "30.11.–4.12.",
    "wann": "KW 49 · 30.11.–4.12.",
    "wann_kurz": "KW 49",
-   "leitfrage": "Wie kommen 48.000 Zeilen in mein Programm?",
-   "freigegeben": false,
+   "leitfrage": "Gibt es heute weniger Frosttage als vor 100 Jahren?",
+   "freigegeben": true,
    "status": "ausgearbeitet",
    "block": 2,
    "pdf": "../pdf/06_DateienLesen.pdf",
@@ -422,7 +422,7 @@
    "woche_tage": "7.–11.12.",
    "wann": "KW 50 · 7.–11.12.",
    "wann_kurz": "KW 50",
-   "leitfrage": "Wie vermeide ich, alles dreimal zu schreiben?",
+   "leitfrage": "Zeigt Chemnitz denselben Rückgang wie der Fichtelberg?",
    "freigegeben": false,
    "status": "ausgearbeitet",
    "block": 2,
