@@ -115,12 +115,13 @@ B = [
     ("break", "break", "denken", 4, 'Vorzeitig abbrechen: break', 2, 1, "Beendet eine Schleife sofort, sobald das Gesuchte gefunden ist. Weiter geht es nach der Schleife.", "„Ohne break findet die Schleife den ersten Treffer.“ – sie findet den letzten."),
     ("endlos", "Endlosschleife", "denken", 4, 'while: Wiederholen, solange ...', 2, 0, "Wird die Bedingung nie falsch, endet while nie — die Terminierung aus VL 01.", None),
     ("funktion", "Funktion", "denken", 7, 'Eine Funktion definieren', 1, 0, "Benannter, wiederverwendbarer Block: def ist_frosttag(minimum).", "„def führt die Funktion aus.“"),
-    ("parameter", "Parameter & Argument", "denken", 7, 'Parameter und Rückgabewert', 2, 0, "Beim Aufruf wird der Wert übergeben, nicht der Name.", "„Der übergebene Wert muss so heißen wie der Parameter.“"),
-    ("return", "return", "denken", 7, 'Parameter und Rückgabewert', 1, 1, "Gibt ein Ergebnis an den Aufrufer zurück; danach endet die Funktion.", "„print gibt etwas zurück.“"),
-    ("lokal", "lokale Variable", "denken", 7, 'Lokale Variablen', 2, 0, "Variablen in einer Funktion existieren nur während des Aufrufs.", "„Lokale Variablen gibt es auch nach dem Aufruf.“"),
-    ("mehrrueck", "mehrere Rückgabewerte", "denken", 7, 'Schritt 3 - Ergebnisse mit return', 2, 0, "frost, messtage = auswerten(dateiname) — die Reihenfolge muss stimmen.", None),
-    ("tryexcept", "try / except", "denken", 7, 'Fehler abfangen: try und except', 2, 1, "Fängt einen benannten Fehler ab, statt abzubrechen: except ValueError.", "„Mit try und except gibt es keine Fehler mehr.“ – except fängt Abbrüche ab, keine falschen Werte."),
-    ("assert", "assert", "denken", 7, 'Funktionen prüfen', 2, 1, "Prüft eine Funktion an den Grenzen: genau 0,0 °C, knapp darunter, Fehlwert.", None),
+    ("parameter", "Parameter & Argument", "denken", 7, 'Parameter und Rückgabewert', 2, 0, "Beim Aufruf wird der Wert übergeben, nicht der Name; zugeordnet wird der Reihe nach.", "„Der übergebene Wert muss so heißen wie der Parameter.“ – und: „Vertauschte Argumente meldet Python.“"),
+    ("return", "return", "denken", 7, 'Parameter und Rückgabewert', 1, 1, "Gibt ein Ergebnis an den Aufrufer zurück; danach endet die Funktion.", "„print gibt etwas zurück.“ – und: „return wartet auf das Ende der Schleife.“"),
+    ("lokal", "lokale Variable", "denken", 7, 'Sichtbarkeit von Daten', 2, 0, "Variablen in einer Funktion existieren nur während des Aufrufs.", "„Lokale Variablen gibt es auch nach dem Aufruf.“"),
+    ("optparam", "optionaler Parameter", "denken", 7, 'Optionale Parameter', 2, 1, "def zaehle_unter(werte, grenze=0): fehlt das Argument beim Aufruf, gilt der Standardwert.", None),
+    ("mehrrueck", "mehrere Rückgabewerte", "denken", 7, 'Mehrere Rückgabewerte', 2, 0, "frost, messtage = frost_und_messtage(werte) — der Reihe nach verteilt; _ für einen Wert, den man nicht braucht.", "„Ein Name links reicht.“ – dann kommt ein Tupel (6, 7) heraus, keine Zahl."),
+    ("docstring", "Docstring", "denken", 7, 'Kommentare und Docstrings', 2, 1, "Text in dreifachen Anführungszeichen unter def: was hineingeht und herauskommt; help(f) zeigt ihn.", None),
+    ("fehlersuche", "Fehler finden", "denken", 7, 'Üben: Fehler finden bei Funktionen', 2, 0, "Abbruch mit Meldung (Argument fehlt, falsche Anzahl Namen links) oder still falsch (Name von draußen statt Parameter, Klammern vergessen).", "„Läuft ohne Fehlermeldung, also stimmt es.“"),
     ("modul", "Modul / import", "denken", 9, 'Ein eigenes Modul', 1, 0, "Eine Python-Datei, deren Funktionen andere Programme nutzen: import dwd.", "„import holt nur die Funktionen.“"),
     ("namemain", "__name__", "denken", 9, 'Typische Fehlvorstellung: import kopiert nur Funktionen', 2, 1, "if __name__ == \"__main__\": — Testcode, der beim Import nicht läuft.", None),
     ("stdlib", "Standardbibliothek", "denken", 9, 'Die Standardbibliothek', 1, 0, "Module, die Python mitbringt: statistics, datetime, math, os.", None),
@@ -213,6 +214,7 @@ B = [
 
 # ---- Beziehungen: von, nach, Beschriftung
 R = [
+    ("parameter", "optparam", "mit Standardwert:"),
     # Einstieg
     ("vorhersage", "annahmen", "deckt auf"), ("ki", "vorhersage", "Antwort prüfen durch"), ("ki", "annahmen", "trifft eigene"),
     ("vorhersage", "trace", "geübt mit"), ("werkzeug", "open", "von Hand:"), ("werkzeug", "readcsv", "mit Werkzeug:"),
@@ -254,9 +256,9 @@ R = [
     ("dict", "typbilanz", "vervollständigt"), ("open", "with", "schließen mit"), ("dict", "dictmethoden", "auswerten mit"), ("methode", "dictmethoden", "auch für"),
     # VL 07
     ("langesskript", "funktion", "zerlegt in"), ("funktion", "parameter", "hat"), ("funktion", "return", "liefert mit"),
-    ("return", "none", "ohne return:"), ("funktion", "lokal", "hat"), ("return", "mehrrueck", "auch"),
-    ("funktion", "assert", "geprüft mit"), ("kenntage", "funktion", "z. B. ist_frosttag"),
-    ("fehlermeldung", "tryexcept", "gezielt abfangen mit"), ("umwandlung", "tryexcept", "ValueError abfangen mit"), ("none", "messtage", "statt erfundener Zahl, wenn zu wenige"),
+    ("return", "none", "ohne return:"), ("funktion", "lokal", "hat"), ("kommentar", "docstring", "für Funktionen:"), ("funktion", "docstring", "beschrieben durch"), ("return", "mehrrueck", "auch"),
+    ("kenntage", "funktion", "z. B. ist_frosttag"),
+    ("fehlermeldung", "fehlersuche", "bei Funktionen:"), ("parameter", "fehlersuche", "Argument vergessen →"), ("none", "messtage", "statt erfundener Zahl, wenn zu wenige"),
     # VL 08
     ("zaehler", "micropy", "z. B. mit"), ("micropy", "while", "while True"), ("micropy", "sensor", "steuert"),
     ("sensor", "seriell", "sendet über"), ("sensor", "messfehler", "Risiko"), ("annahmen", "messfehler", "verletzt ergibt"),

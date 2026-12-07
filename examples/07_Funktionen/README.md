@@ -5,8 +5,8 @@ Die Programme aus [Vorlesung 07](../../07_Funktionen.md) zum Ausführen auf Ihre
 | Datei | Inhalt |
 | :---- | :----- |
 | `frosttage_stationen.py` | Ergebnis des Live Hackings: `auswerten` und `mittel_frost`, Frosttage 1961–1990 und 1995–2024 für Fichtelberg, Chemnitz und Freiberg |
-| `auswertung.py` | das lange Skript aus Vorlesung 06, vollständig in Funktionen zerlegt (Höchstwerte, Frosttage, Messtage, Ergebnisdateien) für drei Stationen |
-| `pruefen.py` | `assert`-Prüfungen an den Grenzen für `ist_frosttag` und `mittel_frost` |
+| `auswertung.py` | das lange Skript aus Vorlesung 06, vollständig in Funktionen zerlegt: Höchstwerte, Frosttage, Messtage, Ergebnisdateien für drei Stationen |
+| `pruefen.py` | `assert`-Prüfungen an den Grenzen für `ist_frosttag` und `mittel_frost`, ohne Datei |
 
 ## Ausführen
 

@@ -18,21 +18,18 @@ STATIONEN = {
 }
 
 
-def zerlege_zeile(zeile):
-    """Liefert Jahr, Tagesmaximum und Tagesminimum einer DWD-Zeile."""
-    teile = zeile.split(";")
-    return teile[1][0:4], float(teile[15]), float(teile[16])
-
-
 def auswerten(dateiname):
-    """Höchstwert, Frosttage und Messtage pro Jahr."""
+    """Höchstwert, Frosttage und Messtage pro Jahr aus einer DWD-Datei."""
     hoechst = {}
     frost = {}
     messtage = {}
     with open(dateiname) as datei:
         datei.readline()
         for zeile in datei:
-            jahr, maximum, minimum = zerlege_zeile(zeile)
+            teile = zeile.split(";")
+            jahr = teile[1][0:4]
+            maximum = float(teile[15])
+            minimum = float(teile[16])
             if jahr not in frost:
                 frost[jahr] = 0
                 messtage[jahr] = 0

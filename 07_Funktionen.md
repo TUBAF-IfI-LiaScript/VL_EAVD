@@ -2,11 +2,11 @@
 
 author:   Sebastian Zug & Bernhard Jung & Claude Code (Opus 5.5)
 email:    sebastian.zug@informatik.tu-freiberg.de & bernhard.jung@informatik.tu-freiberg.de
-version:  2.1.0
+version:  2.2.0
 language: de
 narrator: Deutsch Female
 
-comment:  Funktionen: Wiederkehrende Schritte benennen, Parameter und Rückgabewerte, lokale Variablen, Fehler abfangen — das lange Skript aus Vorlesung 06 wird zerlegt und auf eine zweite Station angewandt.
+comment:  Funktionen: Wiederkehrende Schritte benennen, Parameter und Rückgabewerte, lokale Variablen, Fehler finden — das lange Skript aus Vorlesung 06 wird zerlegt und auf eine zweite Station angewandt.
 
 logo:     ./images/Readme/Wetterstation.png
 
@@ -26,7 +26,7 @@ import:   https://raw.githubusercontent.com/TUBAF-IfI-LiaScript/VL_EAVD/master/c
 | **Veranstaltung:**       | @config.lecture                                                                                                                                |
 | **Semester**             | @config.semester                                                                                                                               |
 | **Hochschule:**          | `Technische Universität Freiberg`                                                                                                              |
-| **Inhalte:**             | `def, Parameter, return, None, lokale Variablen, mehrere Rückgabewerte, try und except, assert`                                                |
+| **Inhalte:**             | `def, Parameter, optionale Parameter, return, None, lokale Variablen, mehrere Rückgabewerte, Fehler finden`                                                |
 | **Link auf Repository:** | [https://github.com/TUBAF-IfI-LiaScript/VL_EAVD/blob/master/07_Funktionen.md](https://github.com/TUBAF-IfI-LiaScript/VL_EAVD/blob/master/07_Funktionen.md) |
 | **Autoren**              | @author                                                                                                                                        |
 
@@ -59,14 +59,90 @@ In Vorlesung 06 haben wir gezeigt, dass es auf dem Fichtelberg heute rund 28 Fro
 
 ## Rückblick
 
-Ihre Vorbereitungsaufgaben: `frosttage.py` auf dem eigenen Rechner ausführen und im langen Skript aus Vorlesung 06 die **Messtage** ergänzen, sodass Jahre mit weniger als 300 Messtagen keinen Frostwert bekommen.
+> Wie haben wir in VL 06 die Daten aus einer DWD-Datei eingelesen?
 
-> **An wie vielen Stellen mussten Sie ändern?** In beiden Blöcken an denselben Stellen: Dictionary `messtage` anlegen, Fach anlegen, mitzählen, beim Schreiben prüfen. Bei einer dritten Station wäre jede Änderung dreimal nötig.
+So liefert der DWD die Tageswerte, hier die ersten drei Tage 2024 auf dem Fichtelberg (`…` = 13 Spalten ausgelassen):
 
-Heute geben wir wiederkehrenden Schritten einen **Namen** und schreiben sie nur noch **einmal**. Dann beantworten wir die Leitfrage für Chemnitz.
+```text produkt_klima_tag_18900801_20251231_01358.txt
+STATIONS_ID;MESS_DATUM; … ;    TXK;    TNK;    TGK;eor
+       1358;  20240101; … ;   -0.7;   -1.9;    0.1;eor
+       1358;  20240102; … ;    2.6;   -2.4;    0.1;eor
+       1358;  20240103; … ;    2.5;    0.1;    0.1;eor
+```
+
+Was mit einer Zeile passiert: zerlegen, auswählen, umwandeln, vergleichen.
+
+<!-- style="max-width: 600px; display: block; margin: auto" -->
+```ascii
+ Eine Zeile aus der Datei ist ein einziger Text:
+ 1358;20240101; … ;−0.7;−1.9;0.1;eor
+      |
+      | split am Semikolon
+      v
+ STATIONS_ID  MESS_DATUM         TXK    TNK           Spaltenname
++-----------+------------+-----+------+------+-----+
+|   1358    |  20240101  |  …  | −0.7 | −1.9 |  …  |  Liste teile
++-----------+------------+-----+------+------+-----+  (lauter Texte)
+      0           1               15     16           Position
+                  |                      |
+                  | teile[1][0:4]        | float(teile[16])
+                  v                      v
+                 2024                   −1.9
+            Jahr als Text               Zahl
+                                         |
+                                         v
+                                +------------------+  ja
+                                | Fehlwert −999 ?  +-----> nicht zählen
+                                +--------+---------+
+                                         | nein: Messtag
+                                         v
+                                +------------------+  ja
+                                | unter 0 °C ?     +-----> Frosttag
+                                +------------------+
+```
 
 --{{0}}--
-Jede Kopie ist eine Stelle, an der man eine Korrektur vergessen kann. Das ist kein theoretisches Risiko: Wer im Freiberger Block die Messtage vergisst, bekommt für 1948 wieder null Frosttage, und das Programm läuft trotzdem ohne Fehlermeldung. Ihre dritte Vorbereitungsaufgabe hat gezeigt, wie viel in den beiden Blöcken gleich ist: alles außer den Dateinamen für Ein- und Ausgabe. Falls Sie nicht dazu kamen: Legen Sie die beiden Blöcke im Beispiel `examples/06_DateienLesen/auswertung.py` nebeneinander.
+Jeder Schritt in der Grafik beruht auf einem Wissen über die Datei, das nur im Code steht: Die Werte sind durch Semikolons getrennt, das Datum steht an Position 1 und beginnt mit dem Jahr, das Tagesminimum steht an Position 16, und ein fehlender Wert heißt −999. Nach dem Zerlegen ist alles Text, auch die Temperatur. Erst `float` macht daraus eine Zahl, mit der man vergleichen kann. Das Jahr bleibt Text, weil es als Schlüssel im Dictionary dient.
+
+### Allgemeiner Code statt Einzellösung
+
+So haben wir in Vorlesung 06 Frost- und Messtage pro Jahr gezählt. Das funktioniert, ist aber auf **genau dieses** Dateiformat und **genau unsere** Frage zugeschnitten. Rot: Stellen, die nur zu dieser Datei passen.
+
+<!-- data-marker="5 28 5 31 error text; 6 15 6 28 error text; 7 24 7 33 error text; 11 22 11 26 error text;" -->
+```python
+frost = {}
+messtage = {}
+with open(dateiname) as datei:
+    datei.readline()                        # Kopfzeile überspringen
+    for zeile in datei:
+        teile = zeile.split(";")
+        jahr = teile[1][0:4]
+        minimum = float(teile[16])
+        if jahr not in frost:
+            frost[jahr] = 0
+            messtage[jahr] = 0
+        if minimum != -999:
+            messtage[jahr] = messtage[jahr] + 1
+            if minimum < 0:
+                frost[jahr] = frost[jahr] + 1
+```
+
+Was passiert, wenn
+
+- sich die Datei ändert, z. B. andere Trennzeichen, andere Positionen, andere Kodierung der Fehlwerte?
+- wir mehrere Dateien auswerten und vergleichen wollen, z. B. Fichtelberg und Chemnitz?
+- wir die Frostgrenze ändern wollen, z. B. auf −10 °C für strengen Frost?
+
+> [!IMPORTANT] Kernbotschaft 1:
+> Wir schreiben keine Lösung für **eine** Datei, sondern ein Werkzeug für **viele**, das wir dann variabel nutzen können. 
+
+> [!IMPORTANT] Kernbotschaft 2:
+> Wir vermeiden Kopien, die man beim nächsten Mal wieder ändern müsste. Wir schreiben **einmal** Code, der **mehrfach** aufgerufen werden kann. 
+
+> **Von außen betrachtet ändert sich heute nichts.** Das zerlegte Programm zählt für jede Station und jedes Jahr genau dieselben Frosttage wie das lange Skript. Funktionen ändern nicht, **was** ein Programm rechnet, sondern wie gut man es **lesen, ändern, prüfen und auf neue Daten anwenden** kann.
+
+--{{0}}--
+Warum dann eine ganze Vorlesung dafür? Weil ein Programm selten nur einmal läuft. Nächstes Jahr kommt eine neue Datei, die Kollegin will eine andere Station, der Gutachter fragt nach einer anderen Frostgrenze. Bei einer Einzellösung heißt das jedes Mal: im Code suchen, kopieren, an mehreren Stellen ändern, hoffen. Bei einem allgemeinen Programm ändert man eine Zeile Konfiguration oder ruft die Funktion mit anderen Werten auf. Sie kennen das aus der Tabellenkalkulation in Vorlesung 01: Eine Formel mit Zellbezug wie `=ZÄHLENWENN(C2:C367;"<0")` zählt die Frosttage auch für ein anderes Jahr, sobald dessen Werte in Spalte C stehen. Eine Zelle, in die man die Zahl von Hand eingetippt hat, nicht. Dass sich am Ergebnis nichts ändert, ist dabei die wichtigste Prüfung: Liefert das zerlegte Programm andere Zahlen als das lange Skript, ist beim Umbau ein Fehler passiert. Programmierer nennen einen solchen Umbau ohne Änderung des Verhaltens Refactoring.
 
 ## Eine Funktion definieren
 
@@ -96,23 +172,67 @@ print(ist_frosttag(-999))
 --{{0}}--
 Die Bedingung aus Vorlesung 03 steht jetzt an einer einzigen Stelle. Ändert sich die Definition eines Frosttags oder die Kodierung der Fehlwerte, ändern wir genau eine Zeile. Die Funktion wird dreimal aufgerufen, jedes Mal mit einem anderen Wert für `minimum`. Der Name einer Funktion sollte sagen, was sie liefert. `ist_frosttag` liefert `True` oder `False`, man liest den Aufruf deshalb wie eine Frage: Ist das ein Frosttag?
 
-                                     {{1}}
-*******************************************************************************
+### Funktionen
 
-Ein Aufruf schickt einen Wert in die Funktion und bekommt das Ergebnis zurück:
+> [!NOTE] Merke
+> Funktionen sind ein zentrales Konzept der Programmierung. Sie geben wiederkehrenden Schritten einen **Namen**, sodass man sie nur noch **einmal** schreiben muss. 
 
-<!-- style="max-width: 580px; display: block; margin: auto" -->
-```ascii
- +----------------------------+          +-------------------------+
- | Hauptprogramm              |   −3.5   | Funktion ist_frosttag   |
- |                            +--------->|                         |
- | ist_frosttag(−3.5)         |          | minimum bekommt −3.5    |
- |                            |   True   | rechnet die Bedingung   |
- | Ergebnis True              |<---------+ return True             |
- +----------------------------+          +-------------------------+
+Genau genommen unterscheidet man:
++ **Funktion**: ein benannter Block, der Parameter bekommen kann und einen Wert zurückgibt, z. B. `ist_frosttag(minimum)`.
++ **Prozedur**: ein benannter Block, der etwas tut, z. B. ausgibt, aber keinen Wert zurückgibt. In Python gibt es dafür keinen eigenen Begriff: Eine Funktion ohne `return` liefert `None`.
++ **Methode**: eine Funktion, die zu einem Objekt gehört und mit Punkt aufgerufen wird, z. B. `zeile.split(";")` oder `liste.append(x)` (Vorlesung 05).
+
+```python
+# keine Parameter, kein return
+def begruessung():
+    print("Hallo Fichtelberg!")
+
+begruessung()
+begruessung()
 ```
+@Pyodide.eval
 
-*******************************************************************************
+### Kernbotschaft 1: dieselbe Funktion für mehrere Werte
+
+Das Zählmuster aus Vorlesung 03 als Funktion, aufgerufen mit den Tagesminima von zwei Stationen:
+
+```python
+def zaehle_frost(werte):
+    anzahl = 0
+    for wert in werte:
+        if wert != -999 and wert < 0:
+            anzahl = anzahl + 1
+    return anzahl
+
+fichtelberg = [-1.9, -2.4, 0.1, -1.7, -1.7, -4.2, -11.9]  # 1.–7.1.2024
+chemnitz = [3.1, 2.7, 5.9, 1.5, 2.6, -1.4, -5.7]          # dieselben Tage
+print("Fichtelberg:", zaehle_frost(fichtelberg), "Frosttage")
+print("Chemnitz:", zaehle_frost(chemnitz), "Frosttage")
+```
+@Pyodide.eval
+
+> [!NOTE] Merke
+> Der Code der Funktion bleibt gleich, nur die Daten beim Aufruf ändern sich. 
+
+--{{0}}--
+Damit ist eine der Fragen von der Folie „Allgemeiner Code statt Einzellösung“ beantwortet: mehrere Datensätze mit demselben Code auswerten. Die Werte stammen aus den DWD-Dateien, Spalte `TNK`. In derselben Woche hatte der Fichtelberg sechs Frosttage, Chemnitz zwei. Hier stehen die Werte noch von Hand in einer Liste; im Live Hacking kommt der Dateiname als Parameter dazu.
+
+### Kernbotschaft 2: Redundanz vermeiden
+
+Eine Funktion für eine rote Stelle aus dem Einlesecode. Das Wissen über das Dateiformat steht dann an **einer** Stelle und hat einen **Namen**:
+
+```python
+def jahr_aus_datum(datum):
+    return datum[0:4]
+
+print(jahr_aus_datum("20240101"))
+print(jahr_aus_datum("20240102"))
+print(jahr_aus_datum("20240103"))
+```
+@Pyodide.eval
+
+> [!NOTE] ❓ Frage
+> Was ändert sich denn jetzt - Die kryptische `[0:4]` steht doch immer noch da? Richtig, aber sie steht jetzt **nur noch an einer Stelle**. Ändert sich das Format, ändern wir nur die Funktion `jahr_aus_datum`, nicht jede Stelle, an der `[0:4]` steht.
 
 ### Typische Fehlvorstellung: `def` führt die Funktion aus
 
@@ -126,85 +246,13 @@ print("Programmstart")
 ```
 @Pyodide.eval
 
-Legen Sie sich fest, **bevor** Sie das Programm ausführen: Was wird ausgegeben?
-
-[( )] `Hallo Fichtelberg!` und dann `Programmstart`
-[(X)] nur `Programmstart`
-[( )] eine Fehlermeldung, weil `begruessung` nie aufgerufen wird
-***
-`def` **definiert** die Funktion nur, wie ein Rezept, das man ins Kochbuch schreibt. Gekocht wird erst beim Aufruf `begruessung()`. Ohne Aufruf passiert nichts, und das ist auch kein Fehler.
-***
+Ausgegeben wird nur `Programmstart`, und es gibt keine Fehlermeldung. `def` **definiert** die Funktion nur, wie ein Rezept, das man ins Kochbuch schreibt. Gekocht wird erst beim Aufruf `begruessung()`.
 
 --{{0}}--
 Daraus folgt auch: Eine Funktion muss definiert sein, bevor sie aufgerufen wird. Python liest das Programm von oben nach unten. Steht der Aufruf über dem `def`, kennt Python den Namen noch nicht und meldet `NameError`. Deshalb stehen Funktionen üblicherweise oben in der Datei, das Hauptprogramm unten.
 
-## Parameter und Rückgabewert
 
-Eine Funktion kann mehrere Parameter haben und mit **beliebigen** Werten aufgerufen werden:
-
-```python
-def zaehle_unter(werte, grenze):
-    anzahl = 0
-    for wert in werte:
-        if wert != -999 and wert < grenze:
-            anzahl = anzahl + 1
-    return anzahl
-
-januar = [-1.9, -2.4, 0.1, -1.7, -1.7, -4.2, -11.9]
-print("Frosttage:", zaehle_unter(januar, 0))
-print("Strenger Frost:", zaehle_unter(januar, -10))
-```
-@Pyodide.eval
-
-> Das ist das Zählmuster aus Vorlesung 03, jetzt mit einem Namen und mit einstellbarer Grenze. Eine Funktion ist ein **Muster, das man wiederverwenden kann**.
-
---{{0}}--
-Die Werte beim Aufruf heißen auch Argumente: `januar` und `0` im ersten Aufruf, `januar` und `-10` im zweiten. Sie werden der Reihe nach den Parametern zugeordnet, der erste Wert dem ersten Parameter. `return` beendet die Funktion sofort und gibt den Wert dahinter zurück. Was danach in der Funktion steht, wird nicht mehr ausgeführt.
-
-### Typische Fehlvorstellung: `print` gibt etwas zurück
-
-> **Typische Fehlvorstellung:** _„Was eine Funktion ausgibt, kann ich weiterverwenden.“_
-
-```python
-def mittelwert(werte):
-    print(sum(werte) / len(werte))
-
-m = mittelwert([2.5, -1.5, 0.5])
-print("Ergebnis:", m)
-```
-@Pyodide.eval
-
-Legen Sie sich fest, **bevor** Sie das Programm ausführen: Was gibt die letzte Zeile aus?
-
-[( )] `Ergebnis: 0.5`
-[(X)] `Ergebnis: None`
-[( )] eine Fehlermeldung, weil `mittelwert` nichts zurückgibt
-***
-`print` zeigt den Wert nur auf dem Bildschirm an, für Sie, nicht für das Programm. Zurückgegeben wird nur, was hinter `return` steht. Fehlt `return`, gibt die Funktion den besonderen Wert **`None`** zurück: „nichts“.
-
-Die Zahl `0.5` erscheint trotzdem auf dem Bildschirm, aus dem `print` **in** der Funktion. Das macht den Fehler so tückisch. Spätestens bei `m + 1` gibt es einen `TypeError`.
-
-Richtig: `return sum(werte) / len(werte)`.
-***
-
---{{0}}--
-`None` ist ein eigener Datentyp mit genau einem Wert. Er bedeutet „hier ist nichts“. Im Live Hacking nutzen wir ihn absichtlich: Eine Funktion, die für einen Zeitraum keinen Mittelwert bilden kann, gibt `None` zurück statt einer erfundenen Zahl.
-
-### Typische Fehlvorstellung: Namen müssen passen
-
-> **Typische Fehlvorstellung:** _„Der Wert, den ich übergebe, muss genauso heißen wie der Parameter.“_
-
-Die Funktion `zaehle_unter(werte, grenze)` von oben. Legen Sie sich fest, **bevor** Sie weiterlesen: Welche Aufrufe funktionieren?
-
-[[X]] `zaehle_unter(januar, 0)`
-[[X]] `zaehle_unter([-3.0, 1.0], -1)`
-[[X]] `zaehle_unter(werte=januar, grenze=0)`
-[[ ]] Nur Aufrufe, bei denen die übergebene Liste `werte` heißt.
-***
-Beim Aufruf wird der **Wert** übergeben, nicht der Name. In der Funktion heißt er dann `werte`, egal, wie er außerhalb hieß oder ob er überhaupt einen Namen hatte. Die dritte Variante nennt die Parameter ausdrücklich; das macht lange Aufrufe lesbarer.
-***
-
-## Lokale Variablen
+## Sichtbarkeit von Daten
 
 Variablen, die **in** einer Funktion entstehen, existieren nur während des Aufrufs:
 
@@ -224,98 +272,303 @@ print(anzahl)
 
 Die letzte Zeile scheitert mit `NameError`: `anzahl` ist eine **lokale** Variable der Funktion. Nach dem Aufruf ist sie verschwunden, nur der Rückgabewert kommt heraus.
 
+> [!NOTE] Merke
+> Funktionen kapseln ihre Daten, wir sagen auch: sie haben eine **lokale Sichtbarkeit**. Variablen, die in einer Funktion entstehen, sind nur dort sichtbar. Sie heißen **lokale Variablen**. 
+
 --{{0}}--
-Das ist kein Mangel, sondern der eigentliche Nutzen: Eine Funktion kann intern beliebige Namen verwenden, ohne Variablen im restlichen Programm zu überschreiben. Wer das Hauptprogramm liest, muss nicht wissen, wie die Funktion innen aussieht. Auch der Parameter `werte` und die Schleifenvariable `wert` sind lokal. Die Grenze gilt nur in eine Richtung: Findet Python einen Namen nicht in der Funktion, sucht es draußen weiter. Lesen geht also, und ein Dictionary von draußen kann die Funktion auch verändern. Im Live Hacking sehen Sie, wozu das führt.
+Das ist kein Mangel, sondern der eigentliche Nutzen: Eine Funktion kann intern beliebige Namen verwenden, ohne Variablen im restlichen Programm zu überschreiben. Wer das Hauptprogramm liest, muss nicht wissen, wie die Funktion innen aussieht. Auch der Parameter `werte` und die Schleifenvariable `wert` sind lokal. 
 
-                                     {{1}}
-*******************************************************************************
+### Und umgekehrt - Daten von außen lesen?
 
-<!-- style="max-width: 640px; display: block; margin: auto" -->
-```ascii
-  während des Aufrufs                       nach dem Aufruf
- +-----------------------------------+     +-------------------------+
- | Hauptprogramm                     |     | Hauptprogramm           |
- |                                   |     |                         |
- |   +---------------------------+   |     |   ergebnis = 2          |
- |   | Funktion zaehle_frost     |   |     |                         |
- |   |   werte = [−1.9, 0.1, …]  |   |     |   anzahl: gibt es nicht |
- |   |   anzahl = 2              |   |     |                         |
- |   |   wert = −4.2             |   |     +-------------------------+
- |   +-------------+-------------+   |
- |                 | return 2        |
- |                 v                 |
- |   ergebnis = 2                    |
- +-----------------------------------+
-```
-
-*******************************************************************************
-
-## Fehler abfangen: try und except
-
-Mit `try` und `except` fängt man einen **erwarteten** Fehler ab, statt abzubrechen, aber nur den, den man nennt:
+Eine Funktion **kann** Variablen von draußen lesen. Das läuft, macht sie aber wieder zur Einzellösung:
 
 ```python
-texte = ["-6.2", " TNK", "-3.8", "-999"]
-for text in texte:
-    try:
-        wert = float(text)
-        print("Zahl:", wert)
-    except ValueError:
-        print("Keine Zahl:", text)
+fichtelberg = [-1.9, -2.4, 0.1, -1.7, -1.7, -4.2, -11.9]
+
+def zaehle_frost():
+    anzahl = 0
+    for wert in fichtelberg:        # liest die Liste von draußen
+        if wert != -999 and wert < 0:
+            anzahl = anzahl + 1
+    return anzahl
+
+print("Fichtelberg:", zaehle_frost())
 ```
 @Pyodide.eval
 
-* Python führt den `try`-Block aus. Tritt dort ein `ValueError` auf, springt es in den `except`-Block, und das Programm läuft weiter.
-* `" TNK"` stammt aus der Kopfzeile der DWD-Datei (Vorlesung 06). Ohne `try` bricht `float` dort ab.
-* `-999` ist für Python eine gültige Zahl. Fehlwerte erkennen Sie weiter mit `!= -999`.
+> [!WARNING] Achtung
+> Die Nutzung von globalen Variablen macht den Code unflexibel. Besser: die Liste als Parameter übergeben.
+
+### Wann macht es Sinn?
+
+Von draußen lesen ist sinnvoll für **Konstanten**: Werte, die für das ganze Programm gelten und sich nie ändern. Großbuchstaben zeigen das an.
+
+```python
+FEHLWERT = -999                     # Konstante: ändert sich nie
+
+def zaehle_frost(werte):
+    anzahl = 0
+    for wert in werte:
+        if wert != FEHLWERT and wert < 0:
+            anzahl = anzahl + 1
+    return anzahl
+
+ergebnis = zaehle_frost([-1.9, 0.1, -999, -4.2])
+print(ergebnis)
+```
+@Pyodide.eval
+
+> [!NOTE] Merke
+> **Daten**, die sich von Aufruf zu Aufruf ändern, kommen als Parameter herein. **Konstanten**, die für das ganze Programm gelten, stehen oben und dürfen gelesen werden, z. B. `FEHLWERT` oder `MINDESTTAGE` im Live Hacking.
+
+--{{0}}--
+Python prüft nicht, ob eine Konstante unverändert bleibt; die Großschreibung ist eine Verabredung unter Programmierern. Einer Variablen von draußen einen **neuen Wert zuzuweisen** geht dagegen nicht ohne Weiteres: Steht in einer Funktion `zaehler = zaehler + 1` für einen Zähler von draußen, meldet Python `UnboundLocalError`. Durch die Zuweisung wird `zaehler` in der ganzen Funktion lokal, und lokal hat es noch keinen Wert. Den **Inhalt** einer Liste oder eines Dictionaries von draußen zu ändern, etwa mit `append` oder `frost[jahr] = …`, geht dagegen ohne Meldung. Genau das wird im Live Hacking zur Falle. Mit dem Schlüsselwort `global` in der Funktion ließe sich das erzwingen. Sie brauchen es in diesem Kurs nicht: Ergebnisse kommen mit `return` heraus.
+
+## Parameter und Rückgabewert
+
+Parameter sind der Eingang einer Funktion, und es dürfen mehrere sein. Gegenüber `zaehle_frost` ist jetzt auch die **Grenze** einstellbar:
+
+```python
+def zaehle_unter(werte, grenze):
+    anzahl = 0
+    for wert in werte:
+        if wert != -999 and wert < grenze:
+            anzahl = anzahl + 1
+    return anzahl
+
+fichtelberg = [-1.9, -2.4, 0.1, -1.7, -1.7, -4.2, -11.9]  # 1.–7.1.2024
+chemnitz = [3.1, 2.7, 5.9, 1.5, 2.6, -1.4, -5.7]          # dieselben Tage
+print("Fichtelberg, Frost:", zaehle_unter(fichtelberg, 0))
+print("Chemnitz, Frost:", zaehle_unter(chemnitz, 0))
+print("Fichtelberg, strenger Frost:", zaehle_unter(fichtelberg, -10))
+```
+@Pyodide.eval
+
+> **Noch allgemeiner:** Dieselbe Funktion zählt jetzt für jede Station **und** jede Grenze, Frost unter 0 °C ebenso wie strengen Frost unter −10 °C. Der Code der Funktion bleibt gleich, nur die Aufrufe ändern sich.
+
+--{{0}}--
+Eine andere Grenze setzen ist die nächste Frage von der Folie „Allgemeiner Code statt Einzellösung“: Was fest im Code stand, die 0, wird zum Parameter. Eine andere Datei auswerten löst das Live Hacking auf dieselbe Weise, mit dem Dateinamen als Parameter. Die Werte beim Aufruf heißen auch Argumente: `fichtelberg` und `0` im ersten Aufruf, `chemnitz` und `0` im zweiten. Sie werden der Reihe nach den Parametern zugeordnet, der erste Wert dem ersten Parameter. `return` beendet die Funktion sofort und gibt den Wert dahinter zurück. Was danach in der Funktion steht, wird nicht mehr ausgeführt.
+
+### Optionale Parameter
+
+Ein Parameter mit **Standardwert** ist optional. Lässt man das Argument beim Aufruf weg, gilt der Standardwert:
+
+```python
+def zaehle_unter(werte, grenze=0):
+    anzahl = 0
+    for wert in werte:
+        if wert != -999 and wert < grenze:
+            anzahl = anzahl + 1
+    return anzahl
+
+fichtelberg = [-1.9, -2.4, 0.1, -1.7, -1.7, -4.2, -11.9]
+print(zaehle_unter(fichtelberg))
+print(zaehle_unter(fichtelberg, -10))
+print(zaehle_unter(fichtelberg, grenze=-10))
+```
+@Pyodide.eval
+
+* Der erste Aufruf nutzt `grenze=0`: 6 Frosttage. Die beiden anderen setzen die Grenze auf −10 °C: 1 Tag strenger Frost.
+* Optionale Parameter stehen **hinter** den Pflichtparametern.
+* Sie kennen das schon: `round(171.24)` ergibt `171`, `round(171.24, 1)` ergibt `171.2`. Die Nachkommastellen sind ein optionaler Parameter.
+
+--{{0}}--
+Ein Standardwert lohnt sich, wenn ein Wert fast immer gleich ist: Frost heißt meist unter 0 °C, nur gelegentlich will man eine andere Grenze. Stünde der optionale Parameter vorne, also `def zaehle_unter(grenze=0, werte):`, meldet Python `SyntaxError: parameter without a default follows parameter with a default`. Eine Falle für später: Verwenden Sie keine Liste und kein Dictionary als Standardwert. Der Standardwert wird nur einmal beim `def` angelegt, und alle Aufrufe teilen sich dieselbe Liste. Bibliotheken nutzen optionale Parameter ausgiebig, `pd.read_csv` ab Vorlesung 10 hat Dutzende davon.
+
+### Mehrere Rückgabewerte
+
+Hinter `return` dürfen mehrere Werte stehen, durch Kommas getrennt. Beim Aufruf verteilt man sie **der Reihe nach** auf Namen:
+
+```python
+def frost_und_messtage(werte):
+    frost = 0
+    messtage = 0
+    for wert in werte:
+        if wert != -999:
+            messtage = messtage + 1
+            if wert < 0:
+                frost = frost + 1
+    return frost, messtage
+
+fichtelberg = [-1.9, -2.4, 0.1, -1.7, -1.7, -4.2, -11.9]
+frost, messtage = frost_und_messtage(fichtelberg)
+print(frost, "Frosttage an", messtage, "Messtagen")
+frost, _ = frost_und_messtage(fichtelberg)   # Messtage ignorieren
+print(frost, "Frosttage")
+```
+@Pyodide.eval
 
 <!-- data-type="none" -->
-| Fehler hinter `except`  | tritt auf, wenn …             |
-| :---------------------- | :---------------------------- |
-| `ValueError`            | ein Text keine Zahl ist        |
-| `KeyError`              | ein Schlüssel fehlt            |
-| `FileNotFoundError`     | eine Datei nicht da ist        |
-| `ZeroDivisionError`     | durch null geteilt wird        |
+| Aufruf                                   | Ergebnis                                       |
+| :--------------------------------------- | :--------------------------------------------- |
+| `frost, messtage = frost_und_messtage(…)` | zwei Namen für zwei Werte: `6` und `7`         |
+| `frost, _ = frost_und_messtage(…)`        | den zweiten Wert ignorieren                    |
+| `ergebnis = frost_und_messtage(…)`        | **beide** als Paar: `(6, 7)`, `ergebnis[0]` ist `6` |
+| `a, b, c = frost_und_messtage(…)`         | `ValueError: not enough values to unpack`      |
+
+Links müssen so viele Namen stehen, wie die Funktion Werte liefert, oder genau einer.
 
 --{{0}}--
-Der Name des Fehlers steht in der letzten Zeile jeder Fehlermeldung. Genau diesen Namen schreiben Sie hinter `except`. Ein typischer Einsatz ist eine Schleife über mehrere Dateien: Fehlt eine, meldet das Programm das und wertet die übrigen trotzdem aus. Das ist eine Ihrer Vorbereitungsaufgaben.
+Der Unterstrich `_` ist ein gewöhnlicher Name. Programmierer verwenden ihn als Verabredung für „brauche ich nicht“. Berechnet wird der ignorierte Wert trotzdem, die Funktion weiß nichts davon. Tückisch ist die dritte Zeile: Wer nur einen Namen schreibt, bekommt keine Fehlermeldung, sondern ein Paar in runden Klammern, ein sogenanntes Tupel. Spätestens bei `ergebnis + 1` meldet Python einen `TypeError`. Im Live Hacking gibt `auswerten` auf genau diese Weise Frost- und Messtage zurück, dort als zwei Dictionaries.
 
-### Typische Fehlvorstellung: `except` macht das Programm richtig
+### Typische Fehlvorstellung: `return` steht am Ende
 
-> **Typische Fehlvorstellung:** _„Mit `try` und `except` gibt es keine Fehler mehr.“_
+> **Typische Fehlvorstellung:** _„`return` gibt das Ergebnis zurück, wenn die Schleife fertig ist.“_
+
+Dieselbe Funktion, nur `return anzahl` ist eine Stufe weiter eingerückt:
 
 ```python
-summe = 0
-anzahl = 0
-for text in ["-3.5", "2,1", "-999", "0.4"]:
-    try:
-        summe = summe + float(text)
-        anzahl = anzahl + 1
-    except:
-        pass
-print("Mittelwert:", round(summe / anzahl, 2))
+def zaehle_unter(werte, grenze):
+    anzahl = 0
+    for wert in werte:
+        if wert != -999 and wert < grenze:
+            anzahl = anzahl + 1
+        return anzahl
+
+fichtelberg = [-1.9, -2.4, 0.1, -1.7, -1.7, -4.2, -11.9]
+print("Frosttage:", zaehle_unter(fichtelberg, 0))
 ```
 @Pyodide.eval
 
-`except:` ohne Namen fängt **jeden** Fehler ab, `pass` heißt „tue nichts“. Legen Sie sich fest, **bevor** Sie das Programm ausführen: Was wird ausgegeben?
+Legen Sie sich fest, **bevor** Sie das Programm ausführen: Was wird ausgegeben?
 
-[( )] eine Fehlermeldung, weil `"2,1"` keine Zahl ist
-[( )] `Mittelwert: -0.33`, aus -3.5, 2.1 und 0.4
-[( )] `Mittelwert: -1.55`, aus -3.5 und 0.4
-[(X)] `Mittelwert: -334.03`
+[( )] `Frosttage: 6`
+[(X)] `Frosttage: 1`
+[( )] `Frosttage: 0`
+[( )] eine Fehlermeldung, weil `return` in der Schleife steht
 ***
-Zwei Fehler, keine Meldung:
+`return` steht jetzt **in** der Schleife. Python prüft den ersten Wert (-1.9 ist Frost, `anzahl` wird 1) und kommt dann zu `return`. Die Funktion endet sofort, die übrigen sechs Werte werden nie angeschaut.
 
-* `"2,1"` hat ein Komma. `float` scheitert, `except` verschluckt den Fehler, und ein echter Messwert fehlt **still**.
-* `-999` ist eine gültige Zahl. Es gibt keinen Fehler, den `except` abfangen könnte, und der Fehlwert geht in den Mittelwert ein: (-3.5 - 999 + 0.4) / 3.
-
-`except` fängt Abbrüche ab, keine falschen Werte. Deshalb: den Fehler beim Namen nennen (`except ValueError:`) und melden, was übersprungen wurde.
+Die Funktion liefert so immer nur 0 oder 1, je nach erstem Wert, und das ohne Fehlermeldung. `zaehle_unter(fichtelberg, -10)` ergibt 0 statt 1. Die Einrückung entscheidet, wohin eine Zeile gehört, wie bei `if` und `for` in Vorlesung 03.
 ***
 
-> **KI und Fehlermeldungen:** Bitten Sie eine KI, eine Fehlermeldung „wegzumachen“, schlägt sie oft `try` und `except` vor, manchmal mit `except: pass`. Dann ist die Meldung weg, der Fehler nicht. Fragen Sie: Welcher Fehler wird abgefangen, und was passiert mit dem Wert?
+### Typische Fehlvorstellung: `print` gibt etwas zurück
+
+> **Typische Fehlvorstellung:** _„Was eine Funktion ausgibt, kann ich weiterverwenden.“_
+
+```python
+def mittelwert(werte):
+    print(sum(werte) / len(werte))
+
+m = mittelwert([2.5, -1.5, 0.5])
+print("Ergebnis:", m)
+```
+@Pyodide.eval
+
+Die letzte Zeile gibt `Ergebnis: None` aus, ohne Fehlermeldung. `print` zeigt den Wert nur auf dem Bildschirm an, für Sie, nicht für das Programm. Zurückgegeben wird nur, was hinter `return` steht. Fehlt `return`, gibt die Funktion den besonderen Wert **`None`** zurück: „nichts“.
+
+Die Zahl `0.5` erscheint trotzdem auf dem Bildschirm, aus dem `print` **in** der Funktion. Das macht den Fehler so tückisch. Spätestens bei `m + 1` gibt es einen `TypeError`.
+
+Richtig: `return sum(werte) / len(werte)`.
 
 --{{0}}--
-Eine Fehlermeldung ist eine Information: Sie sagt, dass das Programm auf etwas gestoßen ist, das es nicht erwartet hat. Wer sie unterdrückt, verliert diese Information. Ein Programm, das abbricht, ist ärgerlich. Ein Programm, das still ein falsches Ergebnis liefert, ist gefährlich, weil es niemand bemerkt. Das ist derselbe Faden wie bei Freiberg 1948 in Vorlesung 06.
+Ein verwandter Fehler: Die Funktion gibt richtig mit `return` zurück, aber der Aufruf steht allein in einer Zeile, etwa `mittelwert(werte)` ohne `m =` davor. Dann wird gerechnet, und das Ergebnis ist sofort wieder weg. Ein Rückgabewert landet nirgends von selbst, man muss ihn einer Variablen zuweisen oder direkt weiterverwenden. `None` ist ein eigener Datentyp mit genau einem Wert. Er bedeutet „hier ist nichts“. Im Live Hacking nutzen wir ihn absichtlich: Eine Funktion, die für einen Zeitraum keinen Mittelwert bilden kann, gibt `None` zurück statt einer erfundenen Zahl.
+
+### Typische Fehlvorstellung: Namen müssen passen
+
+> **Typische Fehlvorstellung:** _„Der Wert, den ich übergebe, muss genauso heißen wie der Parameter.“_
+
+Alle drei Aufrufe der Funktion `zaehle_unter(werte, grenze)` von oben funktionieren:
+
+```python
+zaehle_unter(fichtelberg, 0)               # Liste heißt fichtelberg
+zaehle_unter([-3.0, 1.0], -1)              # Liste hat gar keinen Namen
+zaehle_unter(werte=fichtelberg, grenze=0)  # Parameter beim Namen genannt
+```
+
+Beim Aufruf wird der **Wert** übergeben, nicht der Name. In der Funktion heißt er dann `werte`, egal, wie er außerhalb hieß. Die ersten beiden Aufrufe ordnen die Werte der Reihe nach zu. Die dritte Variante nennt die Parameter ausdrücklich mit `name=wert`; das macht lange Aufrufe lesbarer und schützt vor vertauschten Werten (nächste Folie).
+
+### Typische Fehlvorstellung: Python prüft die Reihenfolge
+
+> **Typische Fehlvorstellung:** _„Wenn ich die Argumente vertausche, meldet Python einen Fehler.“_
+
+```python
+def anteil(teil, gesamt):
+    return round(teil / gesamt * 100, 1)
+
+print(anteil(6, 7), "Prozent Frosttage")   # 6 von 7 Tagen
+print(anteil(7, 6), "Prozent Frosttage")   # vertauscht
+```
+@Pyodide.eval
+
+Keine Fehlermeldung, nur 116.7 statt 85.7 Prozent. Python ordnet die Werte **der Reihe nach** zu. Beide sind Zahlen, also passt für Python alles. Hier fällt der Fehler nur auf, weil es mehr als 100 Prozent nicht gibt.
+
+Abhilfe: bei gleichartigen Argumenten die Parameter nennen, dann ist die Reihenfolge egal: `anteil(gesamt=7, teil=6)` ergibt 85.7.
+
+--{{0}}--
+Im Live Hacking bekommt `mittel_frost` zwei Dictionaries, `frost` und `messtage`. Vertauscht man sie, liefert die Funktion für den Fichtelberg `None` statt 171.2, wieder ohne Meldung: In der Funktion heißen dann die Frosttage `messtage`, und kein Jahr hat 300 Frosttage. Dasselbe gilt links vom Gleichheitszeichen: Vertauscht man in `frost, messtage = auswerten(...)` die Namen, rechnet das Programm still weiter.
+
+## Üben: Fehler finden bei Funktionen
+
+Jedes der vier Programme enthält einen Fehler, Programm 2 sogar zwei. Zwei melden einen Fehler, zwei laufen ohne Meldung falsch. Lesen Sie zuerst den Code, dann führen Sie ihn aus.
+
+--{{0}}--
+Fehlermeldungen lesen Sie seit Vorlesung 02: erst die letzte Zeile mit der Art des Fehlers, dann die Zeile darüber, wo er auftritt. Bei Funktionen nennt die Meldung oft zwei Stellen: zuerst die Zeile mit dem Aufruf, darunter die Zeile in der Funktion, in der es tatsächlich knallt. In Programm 2 erscheint der zweite Fehler erst, wenn der erste behoben ist, wie bei „Ein Fehler nach dem anderen“ in Vorlesung 03. Gefährlicher sind die beiden Programme, die ohne Meldung durchlaufen. Ein falsches Ergebnis bemerkt nur, wer vorher überlegt hat, was herauskommen sollte. Das ist derselbe Faden wie bei Freiberg 1948 in Vorlesung 06.
+
+**1.** Frosttage am Fichtelberg zählen, richtig wäre `Frosttage: 6`.
+
+```python
+def zaehle_unter(werte, grenze):
+    anzahl = 0
+    for wert in werte:
+        if wert != -999 and wert < grenze:
+            anzahl = anzahl + 1
+    return anzahl
+
+fichtelberg = [-1.9, -2.4, 0.1, -1.7, -1.7, -4.2, -11.9]
+print("Frosttage:", zaehle_unter(fichtelberg))
+```
+@Pyodide.eval
+
+**2.** Kältesten und wärmsten Tag in Chemnitz finden, richtig wäre −5.7 und 5.9.
+
+```python
+def kaeltester_waermster(werte):
+    return mi(werte), max(werte)
+
+chemnitz = [3.1, 2.7, 5.9, 1.5, 2.6, -1.4, -5.7]
+kalt, warm, mittel = kaeltester_waermster(chemnitz)
+print("Kältester Tag:", kalt, "Wärmster Tag:", warm)
+```
+@Pyodide.eval
+
+**3.** Frosttage an beiden Stationen zählen, richtig wäre 6 und 2.
+
+```python
+def zaehle_frost(werte):
+    anzahl = 0
+    for wert in fichtelberg:
+        if wert < 0:
+            anzahl = anzahl + 1
+    return anzahl
+
+fichtelberg = [-1.9, -2.4, 0.1, -1.7, -1.7, -4.2, -11.9]
+chemnitz = [3.1, 2.7, 5.9, 1.5, 2.6, -1.4, -5.7]
+print("Fichtelberg:", zaehle_frost(fichtelberg))
+print("Chemnitz:", zaehle_frost(chemnitz))
+```
+@Pyodide.eval
+
+**4.** Mittlere Tiefsttemperatur in Chemnitz, richtig wäre 1.2.
+
+```python
+def mittelwert(werte):
+    return round(sum(werte) / len(werte), 1)
+
+chemnitz = [3.1, 2.7, 5.9, 1.5, 2.6, -1.4, -5.7]
+print("Mittelwert Chemnitz:", mittelwert)
+```
+@Pyodide.eval
+
+<details>
+<summary>**Lösung**</summary>
+
+1. `TypeError: zaehle_unter() missing 1 required positional argument: 'grenze'`: Der Aufruf liefert nur einen Wert, die Funktion erwartet zwei. Richtig: `zaehle_unter(fichtelberg, 0)`, oder ein Standardwert `grenze=0` wie bei „Optionale Parameter“.
+2. Zwei Fehler nacheinander. Zuerst `NameError: name 'mi' is not defined. Did you mean: 'min'?`: Die Meldung nennt den Aufruf in Zeile 5 **und** die Zeile 2 in der Funktion, dort steht der Tippfehler. Nach der Korrektur zu `min` folgt `ValueError: not enough values to unpack (expected 3, got 2)`: Die Funktion gibt zwei Werte zurück, links stehen drei Namen. Richtig: `kalt, warm = kaeltester_waermster(chemnitz)`.
+3. Ausgabe `Chemnitz: 6`, ohne Fehlermeldung: Die Schleife läuft über `fichtelberg` statt über den Parameter `werte`. Python nimmt die Liste von draußen, für den Fichtelberg stimmt das Ergebnis zufällig. Richtig: `for wert in werte:`. Testen Sie eine Funktion deshalb mit zwei verschiedenen Eingaben.
+4. Ausgabe `<function mittelwert at 0x…>`, ohne Fehlermeldung: Ohne Klammern wird die Funktion nicht aufgerufen, Python zeigt nur, dass es sie gibt. Richtig: `mittelwert(chemnitz)`.
+
+</details>
 
 ## Live Hacking: Das lange Skript zerlegen
 
@@ -355,60 +608,9 @@ Hauptprogramm:
 
 *******************************************************************************
 
-### Schritt 1 - Die Auswertung wird eine Funktion
+### Schritt 1 - Die Dictionaries nach draußen
 
-Der Frost-Teil des langen Skripts, eingerückt unter `def`:
-
-```python -hole_daten.py
-import os
-import urllib.request
-
-basis = "https://raw.githubusercontent.com/TUBAF-IfI-LiaScript/VL_EAVD/master/"
-dateiname = "data/fichtelberg/produkt_klima_tag_18900801_20251231_01358.txt"
-os.makedirs(os.path.dirname(dateiname), exist_ok=True)
-urllib.request.urlretrieve(basis + dateiname, dateiname)
-```
-```python main.py
-FICHTELBERG = ("data/fichtelberg/"
-               "produkt_klima_tag_18900801_20251231_01358.txt")
-
-def auswerten(dateiname):
-    frost = {}
-    messtage = {}
-    with open(dateiname) as datei:
-        datei.readline()
-        for zeile in datei:
-            teile = zeile.split(";")
-            jahr = teile[1][0:4]
-            minimum = float(teile[16])
-            if jahr not in frost:
-                frost[jahr] = 0
-                messtage[jahr] = 0
-            if minimum != -999:
-                messtage[jahr] = messtage[jahr] + 1
-                if minimum < 0:
-                    frost[jahr] = frost[jahr] + 1
-
-auswerten(FICHTELBERG)
-print("Fichtelberg 2024:", frost["2024"])
-```
-@LIA.eval(`["hole_daten.py", "main.py"]`, `none`, `sh -c "python3 hole_daten.py && python3 main.py"`)
-
-Die letzten beiden Zeilen rufen `auswerten(FICHTELBERG)` auf und geben danach `frost["2024"]` aus. Legen Sie sich fest, **bevor** Sie das Programm ausführen: Was passiert?
-
-[( )] `Fichtelberg 2024: 127`
-[( )] `Fichtelberg 2024: None`
-[(X)] `NameError: name 'frost' is not defined`
-***
-`frost` ist eine **lokale** Variable von `auswerten`. Die Funktion hat alles richtig gezählt, aber nach dem Aufruf ist das Dictionary verschwunden. Nichts davon kommt heraus, weil die Funktion nichts zurückgibt.
-***
-
---{{0}}--
-Der Name `FICHTELBERG` in Großbuchstaben ist eine Vereinbarung unter Programmierenden: Großbuchstaben bedeuten „dieser Wert ändert sich im Programm nicht“. Python selbst behandelt ihn wie jede andere Variable. Die Klammern um die beiden Textteile erlauben es, einen langen Dateinamen auf zwei Zeilen zu verteilen. Python setzt die Teile wieder zusammen.
-
-### Schritt 2 - Die Dictionaries nach draußen
-
-Naheliegende Abhilfe: `frost` und `messtage` **vor** der Funktion anlegen, dann gibt es sie auch danach. Und gleich noch Chemnitz dazu:
+Der Frost-Teil des langen Skripts wird zur Funktion `auswerten(dateiname)`. Ohne `return` wären `frost` und `messtage` nach dem Aufruf verschwunden, ein `NameError` wie auf der Folie „Sichtbarkeit von Daten“. Naheliegende Abhilfe: beide Dictionaries **vor** der Funktion anlegen. Und gleich noch Chemnitz dazu:
 
 ```python -hole_daten.py
 import os
@@ -421,6 +623,7 @@ for dateiname in dateien:
     os.makedirs(os.path.dirname(dateiname), exist_ok=True)
     urllib.request.urlretrieve(basis + dateiname, dateiname)
 ```
+<!-- data-marker="4 0 4 200 info fullLine; 5 0 5 200 info fullLine;" -->
 ```python main.py
 FICHTELBERG = ("data/fichtelberg/"
                "produkt_klima_tag_18900801_20251231_01358.txt")
@@ -451,7 +654,7 @@ print("Chemnitz 2024:", frost["2024"])
 ```
 @LIA.eval(`["hole_daten.py", "main.py"]`, `none`, `sh -c "python3 hole_daten.py && python3 main.py"`)
 
-Die letzten Zeilen werten erst den Fichtelberg, dann Chemnitz aus und geben jeweils `frost["2024"]` aus. Für den Fichtelberg kennen wir 127. Legen Sie sich fest, **bevor** Sie das Programm ausführen: Was meldet es für Chemnitz?
+Die letzten Zeilen werten erst den Fichtelberg, dann Chemnitz aus und geben jeweils `frost["2024"]` aus. Für den Fichtelberg kennen wir 127 aus Vorlesung 03. Legen Sie sich fest, **bevor** Sie das Programm ausführen: Was meldet es für Chemnitz?
 
 [( )] weniger als 127, Chemnitz liegt rund 800 Meter tiefer
 [(X)] mehr als 127
@@ -459,7 +662,7 @@ Die letzten Zeilen werten erst den Fichtelberg, dann Chemnitz aus und geben jewe
 ***
 `Chemnitz 2024: 178`, ohne Fehlermeldung. Im wärmeren Tal mehr Frosttage als auf dem Berg? Das kann nicht stimmen.
 
-Lesen geht nach draußen: Findet Python `frost` nicht in der Funktion, nimmt es das Dictionary von draußen, und `frost[jahr] = …` verändert genau dieses.
+Findet Python `frost` nicht in der Funktion, nimmt es das Dictionary von draußen. `frost[jahr] = …` weist nicht `frost` einen neuen Wert zu, sondern ändert einen **Eintrag** in diesem Dictionary, und das erlaubt Python ohne Meldung. Anders `frost = {}` in der Funktion: Das legt ein neues, lokales `frost` an.
 ***
 
                                      {{1}}
@@ -488,9 +691,12 @@ Beide Aufrufe zählen in **dasselbe** Dictionary. Chemnitz hatte 2024 nur 51 Fro
 --{{0}}--
 Für eine einzige Station hätte diese Abhilfe funktioniert, und genau das macht sie gefährlich: Der Fehler zeigt sich erst beim zweiten Aufruf, und auch dann ohne Fehlermeldung. Bemerkt haben wir ihn nur, weil wir wissen, dass es im Tal weniger Frost gibt als auf dem Berg. Eine Plausibilitätsprüfung mit Vorwissen ist oft die schnellste Kontrolle.
 
-### Schritt 3 - Ergebnisse mit return
+--{{0}}--
+Die Namen `FICHTELBERG` und `CHEMNITZ` in Großbuchstaben sind eine Vereinbarung unter Programmierenden: Großbuchstaben bedeuten „dieser Wert ändert sich im Programm nicht“. Python selbst behandelt sie wie jede andere Variable. Die Klammern um die beiden Textteile erlauben es, einen langen Dateinamen auf zwei Zeilen zu verteilen. Python setzt die Teile wieder zusammen.
 
-`frost` und `messtage` zurück in die Funktion, am Ende `return frost, messtage`. Die Stationen stehen jetzt in einem Dictionary: Name → Datei.
+### Schritt 2 - Ergebnisse mit return
+
+`frost` und `messtage` zurück in die Funktion, am Ende `return frost, messtage`. Die Stationen stehen jetzt in einem Dictionary: Name → Datei. Farbig: was sich gegenüber Schritt 1 geändert hat.
 
 ```python -hole_daten.py
 import os
@@ -503,7 +709,15 @@ for dateiname in dateien:
     os.makedirs(os.path.dirname(dateiname), exist_ok=True)
     urllib.request.urlretrieve(basis + dateiname, dateiname)
 ```
-```python -auswerten.py
+<!-- data-marker="0 0 0 200 info fullLine; 1 0 1 200 info fullLine; 2 0 2 200 info fullLine; 3 0 3 200 info fullLine; 4 0 4 200 info fullLine; 5 0 5 200 info fullLine; 8 0 8 200 info fullLine; 9 0 9 200 info fullLine; 23 0 23 200 info fullLine; 26 0 26 200 info fullLine; 27 0 27 200 info fullLine; 28 0 28 200 info fullLine; 29 0 29 200 info fullLine;" -->
+```python main.py
+STATIONEN = {
+    "Fichtelberg": ("data/fichtelberg/"
+                    "produkt_klima_tag_18900801_20251231_01358.txt"),
+    "Chemnitz": ("data/chemnitz/"
+                 "produkt_klima_tag_18820101_20251231_00853.txt"),
+}
+
 def auswerten(dateiname):
     frost = {}
     messtage = {}
@@ -522,32 +736,24 @@ def auswerten(dateiname):
                     frost[jahr] = frost[jahr] + 1
     return frost, messtage
 
-```
-```python main.py
-STATIONEN = {
-    "Fichtelberg": ("data/fichtelberg/"
-                    "produkt_klima_tag_18900801_20251231_01358.txt"),
-    "Chemnitz": ("data/chemnitz/"
-                 "produkt_klima_tag_18820101_20251231_00853.txt"),
-}
 
 for name in STATIONEN:
     frost, messtage = auswerten(STATIONEN[name])
     print(name, "2024:", frost["2024"], "Frosttage an",
           messtage["2024"], "Messtagen")
 ```
-@LIA.eval(`["hole_daten.py", "auswerten.py", "main.py"]`, `none`, `sh -c "python3 hole_daten.py && cat auswerten.py main.py > programm.py && python3 programm.py"`)
+@LIA.eval(`["hole_daten.py", "main.py"]`, `none`, `sh -c "python3 hole_daten.py && python3 main.py"`)
 
-* `return frost, messtage` gibt **zwei** Werte zurück. `frost, messtage = auswerten(...)` verteilt sie der Reihe nach auf zwei Namen. Die Reihenfolge muss stimmen, Python prüft sie nicht.
+* `return frost, messtage` gibt **zwei** Werte zurück, wie auf der Folie „Mehrere Rückgabewerte“. Die Reihenfolge muss stimmen, Python prüft sie nicht.
 * Jeder Aufruf legt **neue**, leere Dictionaries an. Fichtelberg 127, Chemnitz 51.
-* `auswerten` ist eingeklappt, damit das Hauptprogramm auf die Folie passt. Bei Ihnen steht alles in **einer** `.py`-Datei, die Funktionen oben.
+* Alles steht in **einer** Datei, wie bei Ihnen in Visual Studio Code: Konstanten und Funktionen oben, das Hauptprogramm unten.
 
 --{{0}}--
-Dass die Namen draußen wieder `frost` und `messtage` heißen, ist Zufall und Bequemlichkeit. Sie könnten auch `frost_tage` heißen, es kommt nur auf die Reihenfolge an. Zum Einklappen: Der Server hängt `auswerten.py` und `main.py` vor dem Start zu einer Datei `programm.py` zusammen, deshalb nennt eine Fehlermeldung diesen Namen. Auf Ihrem Rechner steht alles in einer Datei. Wie man Funktionen sauber auf mehrere Dateien verteilt, lernen Sie in Vorlesung 09.
+Dass die Namen draußen wieder `frost` und `messtage` heißen, ist Zufall und Bequemlichkeit. Sie könnten auch `frost_tage` heißen, es kommt nur auf die Reihenfolge an. Wie man Funktionen auf mehrere Dateien verteilt, damit andere Programme sie mitbenutzen können, lernen Sie in Vorlesung 09.
 
-### Schritt 4 - Mittelwerte als zweite Funktion
+### Schritt 3 - Mittelwerte als zweite Funktion
 
-Das Mittelwertmuster aus Vorlesung 06 wird zur Funktion `mittel_frost`. Es zählen nur Jahre mit mindestens 300 Messtagen. `STATIONEN` ist jetzt mit `auswerten` eingeklappt:
+Das Mittelwertmuster aus Vorlesung 06 wird zur Funktion `mittel_frost`. Es zählen nur Jahre mit mindestens 300 Messtagen. Neu ist farbig markiert:
 
 ```python -hole_daten.py
 import os
@@ -560,7 +766,9 @@ for dateiname in dateien:
     os.makedirs(os.path.dirname(dateiname), exist_ok=True)
     urllib.request.urlretrieve(basis + dateiname, dateiname)
 ```
-```python -auswerten.py
+<!-- data-marker="0 0 0 200 info fullLine; 27 0 27 200 info fullLine; 28 0 28 200 info fullLine; 29 0 29 200 info fullLine; 30 0 30 200 info fullLine; 31 0 31 200 info fullLine; 32 0 32 200 info fullLine; 33 0 33 200 info fullLine; 34 0 34 200 info fullLine; 35 0 35 200 info fullLine; 40 0 40 200 info fullLine; 41 0 41 200 info fullLine; 42 0 42 200 info fullLine;" -->
+```python main.py
+MINDESTTAGE = 300
 STATIONEN = {
     "Fichtelberg": ("data/fichtelberg/"
                     "produkt_klima_tag_18900801_20251231_01358.txt"),
@@ -586,9 +794,6 @@ def auswerten(dateiname):
                     frost[jahr] = frost[jahr] + 1
     return frost, messtage
 
-```
-```python main.py
-MINDESTTAGE = 300
 
 def mittel_frost(frost, messtage, start):
     summe = 0
@@ -600,13 +805,27 @@ def mittel_frost(frost, messtage, start):
             anzahl = anzahl + 1
     return round(summe / anzahl, 1)
 
+
 for name in STATIONEN:
     frost, messtage = auswerten(STATIONEN[name])
     for start in [1961, 1995]:
         print(name, start, "bis", start + 29, "→",
               mittel_frost(frost, messtage, start), "Frosttage")
 ```
-@LIA.eval(`["hole_daten.py", "auswerten.py", "main.py"]`, `none`, `sh -c "python3 hole_daten.py && cat auswerten.py main.py > programm.py && python3 programm.py"`)
+@LIA.eval(`["hole_daten.py", "main.py"]`, `none`, `sh -c "python3 hole_daten.py && python3 main.py"`)
+
+Wozu die Mindesttage? Jahre mit weniger als 300 Messtagen:
+
+<!-- data-type="none" -->
+| Station     | unvollständige Jahre (Messtage)      | 1961–1990 und 1995–2024 |
+| :---------- | :----------------------------------- | :---------------------- |
+| Fichtelberg | 1890 (132), 1891 (275), 1915 (92)    | alle vollständig        |
+| Chemnitz    | 1901 (151), 1939 (243), 1945 (59), 1946 (214) | alle vollständig, aber 1976 umgezogen (357 → 416 m) |
+
+In unseren Zeiträumen ändert die Prüfung nichts. Wer `start` ändert, ist trotzdem geschützt: 1915 zählte sonst mit 92 Messtagen wie ein ganzes Jahr. Einen Umzug der Station erkennt die Prüfung dagegen nicht.
+
+> [!NOTE] Merke
+> **Schon 3 Funktionen! Langsam wird es unübersichtlich - zumal die Namen nicht immer aussagekräftig sind - Fügen Sie Kommentare ein, die erklären, was eine Funktion tut.** 
 
                                      {{1}}
 *******************************************************************************
@@ -626,9 +845,9 @@ Die 28 Tage aus Vorlesung 06 bezogen sich auf 1891–1920. Für Chemnitz fehlen 
 --{{0}}--
 `MINDESTTAGE` steht als Konstante oben, damit man die Grenze an einer Stelle ändern kann. Sie gilt für alle Stationen gleich, deshalb ist sie kein Parameter. Die Prozentangaben: 16,5 von 171,2 sind 9,6 Prozent, 15,0 von 94,6 sind 15,9 Prozent. In absoluten Tagen ist der Rückgang an beiden Orten fast gleich, Chemnitz hatte aber von vornherein weniger Frosttage zu verlieren. Eine Einschränkung verrät erst die Metadatendatei: Die Station Chemnitz ist 1976 umgezogen, von 357 auf 416 Meter Höhe. Der Zeitraum 1961 bis 1990 mischt also zwei Standorte. Solche Stationswechsel können eine Messreihe verfälschen; in Vorlesung 14 kommen wir darauf zurück.
 
-### Schritt 5 - Eine dritte Station
+### Schritt 4 - Eine dritte Station
 
-Freiberg ist **ein Eintrag** im Dictionary. Beide Funktionen sind jetzt eingeklappt:
+Freiberg ist **ein Eintrag** im Dictionary, sonst ändert sich nichts:
 
 ```python -hole_daten.py
 import os
@@ -642,8 +861,17 @@ for dateiname in dateien:
     os.makedirs(os.path.dirname(dateiname), exist_ok=True)
     urllib.request.urlretrieve(basis + dateiname, dateiname)
 ```
-```python -funktionen.py
+<!-- data-marker="6 0 6 200 info fullLine; 7 0 7 200 info fullLine;" -->
+```python main.py
 MINDESTTAGE = 300
+STATIONEN = {
+    "Fichtelberg": ("data/fichtelberg/"
+                    "produkt_klima_tag_18900801_20251231_01358.txt"),
+    "Chemnitz": ("data/chemnitz/"
+                 "produkt_klima_tag_18820101_20251231_00853.txt"),
+    "Freiberg": ("data/freiberg/"
+                 "produkt_klima_tag_19450701_19930430_01441.txt"),
+}
 
 def auswerten(dateiname):
     frost = {}
@@ -663,6 +891,7 @@ def auswerten(dateiname):
                     frost[jahr] = frost[jahr] + 1
     return frost, messtage
 
+
 def mittel_frost(frost, messtage, start):
     summe = 0
     anzahl = 0
@@ -673,16 +902,6 @@ def mittel_frost(frost, messtage, start):
             anzahl = anzahl + 1
     return round(summe / anzahl, 1)
 
-```
-```python main.py
-STATIONEN = {
-    "Fichtelberg": ("data/fichtelberg/"
-                    "produkt_klima_tag_18900801_20251231_01358.txt"),
-    "Chemnitz": ("data/chemnitz/"
-                 "produkt_klima_tag_18820101_20251231_00853.txt"),
-    "Freiberg": ("data/freiberg/"
-                 "produkt_klima_tag_19450701_19930430_01441.txt"),
-}
 
 for name in STATIONEN:
     frost, messtage = auswerten(STATIONEN[name])
@@ -690,15 +909,9 @@ for name in STATIONEN:
         print(name, start, "bis", start + 29, "→",
               mittel_frost(frost, messtage, start), "Frosttage")
 ```
-@LIA.eval(`["hole_daten.py", "funktionen.py", "main.py"]`, `none`, `sh -c "python3 hole_daten.py && cat funktionen.py main.py > programm.py && python3 programm.py"`)
+@LIA.eval(`["hole_daten.py", "main.py"]`, `none`, `sh -c "python3 hole_daten.py && python3 main.py"`)
 
-Die Freiberger Temperaturreihe in unserer Datei endet im April 1993. Legen Sie sich fest, **bevor** Sie das Programm ausführen: Was passiert beim Zeitraum 1995 bis 2024?
-
-[( )] Freiberg bekommt 0 Frosttage.
-[( )] Python überspringt den Zeitraum.
-[(X)] Das Programm bricht mit einer Fehlermeldung ab.
-***
-`ZeroDivisionError: division by zero`: Kein einziges Jahr erfüllt die Bedingung, `anzahl` bleibt 0. Abhilfe in `mittel_frost`, vor der Division:
+Die Freiberger Temperaturreihe in unserer Datei endet im April 1993. Für 1995 bis 2024 bricht das Programm ab: `ZeroDivisionError: division by zero`. Kein einziges Jahr erfüllt die Bedingung, `anzahl` bleibt 0. Abhilfe in `mittel_frost`, vor der Division:
 
 ```python
     if anzahl == 0:
@@ -706,14 +919,13 @@ Die Freiberger Temperaturreihe in unserer Datei endet im April 1993. Legen Sie s
 ```
 
 Warum nicht `return 0`? Null Frosttage wäre eine Aussage über das Wetter. `None` sagt ehrlich: Für diesen Zeitraum gibt es keinen Wert. Das ist dieselbe Unterscheidung wie bei Freiberg 1948 in Vorlesung 06.
-***
 
 --{{0}}--
-Hier wäre auch `try` und `except ZeroDivisionError` möglich gewesen. Die Prüfung `if anzahl == 0` ist aber klarer: Sie sagt genau, welchen Fall wir erwarten, und behandelt ihn dort, wo er entsteht. `try` und `except` lohnen sich vor allem für Fehler, die man nicht vorher prüfen kann, etwa ob eine Datei lesbar ist.
+Die Prüfung `if anzahl == 0` sagt genau, welchen Fall wir erwarten, und behandelt ihn dort, wo er entsteht. In Vorlesung 09 lernen Sie mit `try` und `except` einen zweiten Weg kennen, für Fehler, die man nicht vorher prüfen kann, etwa ob eine Datei lesbar ist.
 
 ### Ergebnis
 
-Mit der Abhilfe aus Schritt 5:
+Mit der Abhilfe aus Schritt 4 (farbig) und Docstrings:
 
 ```python -hole_daten.py
 import os
@@ -727,9 +939,17 @@ for dateiname in dateien:
     os.makedirs(os.path.dirname(dateiname), exist_ok=True)
     urllib.request.urlretrieve(basis + dateiname, dateiname)
 ```
-```python -funktionen.py
+<!-- data-marker="39 0 39 200 info fullLine; 40 0 40 200 info fullLine;" -->
+```python main.py
 MINDESTTAGE = 300          # weniger Messtage: Jahr zählt nicht
-
+STATIONEN = {
+    "Fichtelberg": ("data/fichtelberg/"
+                    "produkt_klima_tag_18900801_20251231_01358.txt"),
+    "Chemnitz": ("data/chemnitz/"
+                 "produkt_klima_tag_18820101_20251231_00853.txt"),
+    "Freiberg": ("data/freiberg/"
+                 "produkt_klima_tag_19450701_19930430_01441.txt"),
+}
 
 def auswerten(dateiname):
     """Frosttage und Messtage pro Jahr aus einer DWD-Datei."""
@@ -764,16 +984,6 @@ def mittel_frost(frost, messtage, start):
         return None
     return round(summe / anzahl, 1)
 
-```
-```python main.py
-STATIONEN = {
-    "Fichtelberg": ("data/fichtelberg/"
-                    "produkt_klima_tag_18900801_20251231_01358.txt"),
-    "Chemnitz": ("data/chemnitz/"
-                 "produkt_klima_tag_18820101_20251231_00853.txt"),
-    "Freiberg": ("data/freiberg/"
-                 "produkt_klima_tag_19450701_19930430_01441.txt"),
-}
 
 for name in STATIONEN:
     frost, messtage = auswerten(STATIONEN[name])
@@ -781,7 +991,7 @@ for name in STATIONEN:
         print(name, start, "bis", start + 29, "→",
               mittel_frost(frost, messtage, start), "Frosttage")
 ```
-@LIA.eval(`["hole_daten.py", "funktionen.py", "main.py"]`, `none`, `sh -c "python3 hole_daten.py && cat funktionen.py main.py > programm.py && python3 programm.py"`)
+@LIA.eval(`["hole_daten.py", "main.py"]`, `none`, `sh -c "python3 hole_daten.py && python3 main.py"`)
 
 <!-- data-type="none" -->
 | Vorher (Vorlesung 06)                    | Nachher                                              |
@@ -791,32 +1001,37 @@ for name in STATIONEN:
 | dritte Station: einen Block kopieren     | dritte Station: ein Eintrag in `STATIONEN`            |
 | um das Programm zu verstehen, alles lesen | Hauptprogramm lesen, Funktionen nur bei Bedarf       |
 
-> Die Texte in dreifachen Anführungszeichen direkt unter `def` heißen **Docstrings**. Sie beschreiben, was die Funktion tut, und erscheinen, wenn man `help(auswerten)` aufruft.
-
 --{{0}}--
 Freiberg 1961 bis 1990 hat 91,5 Frosttage im Mittel, ähnlich wie Chemnitz. Für 1995 bis 2024 steht dort `None`. Schöner wäre die Ausgabe „keine Daten“; das ist eine kleine Übung für zu Hause. Die vollständige Fassung mit Höchstwerten und Ergebnisdateien liegt in `examples/07_Funktionen/auswertung.py`.
 
-## Funktionen prüfen
+### Kommentare und Docstrings
 
-Eine Funktion mit klarem Ein- und Ausgang lässt sich einzeln prüfen. `assert` bricht mit einer Fehlermeldung ab, wenn eine Bedingung **nicht** erfüllt ist:
+Drei Funktionen, ein Hauptprogramm: Ohne Erklärung versteht das in drei Wochen niemand mehr, auch Sie selbst nicht.
+
+<!-- data-type="none" -->
+| | `# Kommentar` (Vorlesung 02) | `"""Docstring"""` |
+| :-- | :-- | :-- |
+| steht | hinter `#`, überall | in der ersten Zeile unter `def` |
+| für | wer den Code **liest** | wer die Funktion **benutzt** |
+| sagt | **warum** etwas so ist | **was** hineingeht und herauskommt |
 
 ```python
-def ist_frosttag(minimum):
-    return minimum != -999 and minimum < 0
+def mittel_frost(frost, messtage, start):
+    """Mittlere Frosttage über 30 Jahre ab start.
 
-assert ist_frosttag(-0.1) == True
-assert ist_frosttag(0.0) == False
-assert ist_frosttag(-999) == False
-print("Alle Prüfungen bestanden.")
+    frost und messtage: Dictionaries, Jahr als Text -> Anzahl.
+    Gibt None zurück, wenn kein Jahr genug Messtage hat.
+    """
+    ...                       # Rumpf wie im Ergebnis
+
+help(mittel_frost)
 ```
 @Pyodide.eval
 
-Ändern Sie die Funktion zu `return minimum < 0` und führen Sie die Prüfungen erneut aus. Welche schlägt fehl?
-
-> Gute Prüffälle liegen **an den Grenzen**: genau 0,0 °C, knapp darunter, und der Fehlwert. Genau dort stecken die Fehler, die man beim Draufschauen übersieht.
+> Ein Kommentar wiederholt nicht den Code. `anzahl = anzahl + 1  # anzahl um 1 erhöhen` sagt nichts Neues, `str(jahr)  # Schlüssel sind Text: "1961"` erklärt eine Falle.
 
 --{{0}}--
-Für `mittel_frost` lägen die Grenzen bei einem Jahr mit genau 300 Messtagen, das zählt, einem mit 299, das nicht zählt, und einem Zeitraum ganz ohne Daten wie Freiberg 1995 bis 2024. Solche Prüfungen mit kleinen, von Hand gebauten Dictionaries finden Sie in `examples/07_Funktionen/pruefen.py`. Der Fehler aus Schritt 5 wäre damit aufgefallen, bevor wir Freiberg ausgewertet haben, vorausgesetzt, man schreibt den Fall „keine Daten“ als Prüffall auf.
+Die drei Punkte `...` stehen hier nur als Platzhalter für den Rumpf, damit das Beispiel kurz bleibt; Python akzeptiert sie als leere Anweisung. `help` zeigt den Docstring an, genauso wie bei eingebauten Funktionen: Probieren Sie `help(round)`. In Visual Studio Code erscheint der Docstring auch, wenn Sie mit der Maus über den Namen der Funktion fahren. Spätestens wenn Funktionen in Vorlesung 09 in eigene Dateien wandern, ist der Docstring oft das Einzige, was andere von ihr lesen.
 
 ## Kontrollfragen
 
@@ -837,7 +1052,27 @@ print(x, y)
 [( )] `5 5`
 [( )] eine Fehlermeldung, weil `x` zweimal vorkommt
 ***
-Das `x` in der Funktion ist ein **anderes** `x` als das im Hauptprogramm: ein lokaler Parameter, der beim Aufruf den Wert 5 bekommt. Die Funktion ändert nur ihr eigenes `x`. Das `x` draußen bleibt 5. Anders in Schritt 2 des Live Hackings: Dort hat die Funktion kein eigenes `frost` angelegt, sondern mit `frost[jahr] = …` das Dictionary von draußen verändert.
+Das `x` in der Funktion ist ein **anderes** `x` als das im Hauptprogramm: ein lokaler Parameter, der beim Aufruf den Wert 5 bekommt. Die Funktion ändert nur ihr eigenes `x`. Das `x` draußen bleibt 5. Anders in Schritt 1 des Live Hackings: Dort hat die Funktion kein eigenes `frost` angelegt, sondern mit `frost[jahr] = …` das Dictionary von draußen verändert.
+***
+
+**Und dieses Programm?**
+
+```python
+def ergaenze(werte):
+    werte.append(-999)
+    return len(werte)
+
+januar = [-1.9, 0.1]
+n = ergaenze(januar)
+print(n, januar)
+```
+
+[( )] `3 [-1.9, 0.1]`
+[(X)] `3 [-1.9, 0.1, -999]`
+[( )] `2 [-1.9, 0.1]`
+[( )] eine Fehlermeldung, weil `werte` lokal ist
+***
+`werte` ist ein neuer Name für **dieselbe** Liste, die draußen `januar` heißt. `append` verändert diese Liste, nicht eine Kopie. Bei `verdopple` war es anders: `x = x * 2` erzeugt einen neuen Wert und hängt nur den lokalen Namen um. Methoden wie `append` verändern Listen und Dictionaries dagegen dort, wo sie liegen.
 ***
 
 **Welche Aussagen stimmen?**
@@ -848,26 +1083,7 @@ Das `x` in der Funktion ist ein **anderes** `x` als das im Hauptprogramm: ein lo
 [[X]] Eine Funktion muss definiert sein, bevor sie aufgerufen wird.
 [[ ]] Lokale Variablen einer Funktion sind nach dem Aufruf im Hauptprogramm verfügbar.
 ***
-`print` zeigt nur an, zurückgegeben wird mit `return`. Lokale Variablen verschwinden nach dem Aufruf, das war der `NameError` aus Schritt 1 im Live Hacking.
-***
-
-**Welche Werte landen in der Liste `zahlen`?**
-
-```python
-zahlen = []
-for text in ["1.5", "n/a", "-999", "2,0"]:
-    try:
-        zahlen.append(float(text))
-    except ValueError:
-        print("übersprungen:", text)
-```
-
-[[X]] `1.5`
-[[ ]] `n/a`
-[[X]] `-999.0`
-[[ ]] `2.0`
-***
-`"n/a"` und `"2,0"` lösen einen `ValueError` aus und werden mit Meldung übersprungen. `-999` ist eine gültige Zahl und landet in der Liste. Den Fehlwert muss man weiterhin selbst mit `!= -999` aussortieren.
+`print` zeigt nur an, zurückgegeben wird mit `return`. Lokale Variablen verschwinden nach dem Aufruf, das war der `NameError` auf der Folie „Sichtbarkeit von Daten“.
 ***
 
 **Ergänzen Sie die Funktion.**
@@ -894,7 +1110,7 @@ def mittel_ohne_fehlwerte(werte):
     return summe / anzahl
 ```
 
-Ohne die Prüfung gäbe es bei einem Jahr ohne Messwerte eine Division durch null, genau der Fall Freiberg 1948.
+Ohne die Prüfung gäbe es bei einem Zeitraum ohne Messwerte eine Division durch null, genau der Fall Freiberg 1995–2024 im Live Hacking.
 
 </details>
 
@@ -902,13 +1118,17 @@ Ohne die Prüfung gäbe es bei einem Jahr ohne Messwerte eine Division durch nul
 
 Nächste Woche ist **Demonstration**: Ein Mikrocontroller misst, MicroPython steuert ihn. Bis hierher kamen alle Daten fertig aus einer Datei. Dann sehen Sie, wie sie entstehen.
 
-Im Januar geht es mit Vorlesung 09 weiter: Die Funktionen von heute wandern in eine eigene Datei, ein **Modul**.
+![Der Roboter Arduino Alvik, per USB-Kabel mit dem Laptop verbunden, auf dem die Messwerte als Grafik erscheinen](images/00_Motivation/Alvik_Experiment_II.jpeg)<!-- style="max-height: 30vh;" -->
+
+Den Roboter Arduino Alvik kennen Sie aus Vorlesung 00. Nächste Woche schauen wir hinein.
+
+Im Januar geht es mit Vorlesung 09 weiter: Die Funktionen von heute wandern in eine eigene Datei, ein **Modul**. Dort ersetzen wir auch `teile[16]`: Eine Funktion sucht die Spalte über ihren Namen `"TNK"`. Und Sie lernen mit `try` und `except`, erwartete Fehler abzufangen, etwa eine fehlende Datei.
 
 **Zur Vorbereitung**
 
 - [ ] Öffnen Sie in Visual Studio Code den Ordner `examples/07_Funktionen/` und führen Sie `frosttage_stationen.py` aus. Ändern Sie die Ausgabe so, dass statt `None` der Text „keine Daten“ erscheint.
-- [ ] Schreiben Sie in `frosttage_stationen.py` einen Dateinamen absichtlich falsch. Fangen Sie den `FileNotFoundError` ab, sodass das Programm diese Station mit einem Hinweis überspringt und die übrigen auswertet.
-- [ ] Schreiben Sie eine Funktion `laengste_frostperiode(minima)` mit dem Muster aus Vorlesung 04 und prüfen Sie sie mit `assert`, auch mit einer leeren Liste.
+- [ ] Bauen Sie in `frosttage_stationen.py` absichtlich einen Fehler ein: Lassen Sie beim Aufruf von `mittel_frost` ein Argument weg. Welche Zeile nennt die Fehlermeldung, die mit dem Aufruf oder die mit `def`?
+- [ ] Schreiben Sie eine Funktion `laengste_frostperiode(minima)` mit dem Muster aus Vorlesung 04. Rufen Sie sie mit mindestens zwei verschiedenen Listen auf, auch mit einer leeren.
 
 **Zur Übung**
 

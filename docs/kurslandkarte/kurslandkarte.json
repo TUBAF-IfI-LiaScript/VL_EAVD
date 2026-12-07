@@ -1,5 +1,5 @@
 {
- "stand": "30.11.2026",
+ "stand": "07.12.2026",
  "version": "0.5.2",
  "kurs": {
   "basis": "https://liascript.github.io/course/?https://raw.githubusercontent.com/TUBAF-IfI-LiaScript/VL_EAVD/master/",
@@ -435,23 +435,31 @@
    "abschnitte": [
     "Funktionen",
     "Rückblick",
+    "Allgemeiner Code statt Einzellösung",
     "Eine Funktion definieren",
+    "Funktionen",
+    "Kernbotschaft 1: dieselbe Funktion für mehrere Werte",
+    "Kernbotschaft 2: Redundanz vermeiden",
     "Typische Fehlvorstellung: def führt die Funktion aus",
+    "Sichtbarkeit von Daten",
+    "Und umgekehrt - Daten von außen lesen?",
+    "Wann macht es Sinn?",
     "Parameter und Rückgabewert",
+    "Optionale Parameter",
+    "Mehrere Rückgabewerte",
+    "Typische Fehlvorstellung: return steht am Ende",
     "Typische Fehlvorstellung: print gibt etwas zurück",
     "Typische Fehlvorstellung: Namen müssen passen",
-    "Lokale Variablen",
-    "Fehler abfangen: try und except",
-    "Typische Fehlvorstellung: except macht das Programm richtig",
+    "Typische Fehlvorstellung: Python prüft die Reihenfolge",
+    "Üben: Fehler finden bei Funktionen",
     "Live Hacking: Das lange Skript zerlegen",
     "Pseudocode - Was wiederholt sich?",
-    "Schritt 1 - Die Auswertung wird eine Funktion",
-    "Schritt 2 - Die Dictionaries nach draußen",
-    "Schritt 3 - Ergebnisse mit return",
-    "Schritt 4 - Mittelwerte als zweite Funktion",
-    "Schritt 5 - Eine dritte Station",
+    "Schritt 1 - Die Dictionaries nach draußen",
+    "Schritt 2 - Ergebnisse mit return",
+    "Schritt 3 - Mittelwerte als zweite Funktion",
+    "Schritt 4 - Eine dritte Station",
     "Ergebnis",
-    "Funktionen prüfen",
+    "Kommentare und Docstrings",
     "Kontrollfragen",
     "Nächste Woche"
    ]
@@ -1239,7 +1247,7 @@
    "name": "Funktion",
    "linie": "denken",
    "vl": 7,
-   "abschnitt": 3,
+   "abschnitt": 4,
    "ebene": 1,
    "code": false,
    "erklaerung": "Benannter, wiederverwendbarer Block: def ist_frosttag(minimum).",
@@ -1250,66 +1258,77 @@
    "name": "Parameter & Argument",
    "linie": "denken",
    "vl": 7,
-   "abschnitt": 5,
+   "abschnitt": 12,
    "ebene": 2,
    "code": false,
-   "erklaerung": "Beim Aufruf wird der Wert übergeben, nicht der Name.",
-   "fehlvorstellung": "„Der übergebene Wert muss so heißen wie der Parameter.“"
+   "erklaerung": "Beim Aufruf wird der Wert übergeben, nicht der Name; zugeordnet wird der Reihe nach.",
+   "fehlvorstellung": "„Der übergebene Wert muss so heißen wie der Parameter.“ – und: „Vertauschte Argumente meldet Python.“"
   },
   {
    "id": "return",
    "name": "return",
    "linie": "denken",
    "vl": 7,
-   "abschnitt": 5,
+   "abschnitt": 12,
    "ebene": 1,
    "code": true,
    "erklaerung": "Gibt ein Ergebnis an den Aufrufer zurück; danach endet die Funktion.",
-   "fehlvorstellung": "„print gibt etwas zurück.“"
+   "fehlvorstellung": "„print gibt etwas zurück.“ – und: „return wartet auf das Ende der Schleife.“"
   },
   {
    "id": "lokal",
    "name": "lokale Variable",
    "linie": "denken",
    "vl": 7,
-   "abschnitt": 8,
+   "abschnitt": 9,
    "ebene": 2,
    "code": false,
    "erklaerung": "Variablen in einer Funktion existieren nur während des Aufrufs.",
    "fehlvorstellung": "„Lokale Variablen gibt es auch nach dem Aufruf.“"
   },
   {
+   "id": "optparam",
+   "name": "optionaler Parameter",
+   "linie": "denken",
+   "vl": 7,
+   "abschnitt": 13,
+   "ebene": 2,
+   "code": true,
+   "erklaerung": "def zaehle_unter(werte, grenze=0): fehlt das Argument beim Aufruf, gilt der Standardwert.",
+   "fehlvorstellung": null
+  },
+  {
    "id": "mehrrueck",
    "name": "mehrere Rückgabewerte",
    "linie": "denken",
    "vl": 7,
-   "abschnitt": 15,
+   "abschnitt": 14,
    "ebene": 2,
    "code": false,
-   "erklaerung": "frost, messtage = auswerten(dateiname) — die Reihenfolge muss stimmen.",
+   "erklaerung": "frost, messtage = frost_und_messtage(werte) — der Reihe nach verteilt; _ für einen Wert, den man nicht braucht.",
+   "fehlvorstellung": "„Ein Name links reicht.“ – dann kommt ein Tupel (6, 7) heraus, keine Zahl."
+  },
+  {
+   "id": "docstring",
+   "name": "Docstring",
+   "linie": "denken",
+   "vl": 7,
+   "abschnitt": 27,
+   "ebene": 2,
+   "code": true,
+   "erklaerung": "Text in dreifachen Anführungszeichen unter def: was hineingeht und herauskommt; help(f) zeigt ihn.",
    "fehlvorstellung": null
   },
   {
-   "id": "tryexcept",
-   "name": "try / except",
-   "linie": "denken",
-   "vl": 7,
-   "abschnitt": 9,
-   "ebene": 2,
-   "code": true,
-   "erklaerung": "Fängt einen benannten Fehler ab, statt abzubrechen: except ValueError.",
-   "fehlvorstellung": "„Mit try und except gibt es keine Fehler mehr.“ – except fängt Abbrüche ab, keine falschen Werte."
-  },
-  {
-   "id": "assert",
-   "name": "assert",
+   "id": "fehlersuche",
+   "name": "Fehler finden",
    "linie": "denken",
    "vl": 7,
    "abschnitt": 19,
    "ebene": 2,
-   "code": true,
-   "erklaerung": "Prüft eine Funktion an den Grenzen: genau 0,0 °C, knapp darunter, Fehlwert.",
-   "fehlvorstellung": null
+   "code": false,
+   "erklaerung": "Abbruch mit Meldung (Argument fehlt, falsche Anzahl Namen links) oder still falsch (Name von draußen statt Parameter, Klammern vergessen).",
+   "fehlvorstellung": "„Läuft ohne Fehlermeldung, also stimmt es.“"
   },
   {
    "id": "modul",
@@ -1580,7 +1599,7 @@
    "name": "None",
    "linie": "typen",
    "vl": 7,
-   "abschnitt": 6,
+   "abschnitt": 16,
    "ebene": 2,
    "code": true,
    "erklaerung": "Der Wert „nichts“ — Rückgabe einer Funktion ohne return.",
@@ -2216,6 +2235,11 @@
  ],
  "beziehungen": [
   {
+   "von": "parameter",
+   "nach": "optparam",
+   "text": "mit Standardwert:"
+  },
+  {
    "von": "vorhersage",
    "nach": "annahmen",
    "text": "deckt auf"
@@ -2781,14 +2805,19 @@
    "text": "hat"
   },
   {
-   "von": "return",
-   "nach": "mehrrueck",
-   "text": "auch"
+   "von": "kommentar",
+   "nach": "docstring",
+   "text": "für Funktionen:"
   },
   {
    "von": "funktion",
-   "nach": "assert",
-   "text": "geprüft mit"
+   "nach": "docstring",
+   "text": "beschrieben durch"
+  },
+  {
+   "von": "return",
+   "nach": "mehrrueck",
+   "text": "auch"
   },
   {
    "von": "kenntage",
@@ -2797,13 +2826,13 @@
   },
   {
    "von": "fehlermeldung",
-   "nach": "tryexcept",
-   "text": "gezielt abfangen mit"
+   "nach": "fehlersuche",
+   "text": "bei Funktionen:"
   },
   {
-   "von": "umwandlung",
-   "nach": "tryexcept",
-   "text": "ValueError abfangen mit"
+   "von": "parameter",
+   "nach": "fehlersuche",
+   "text": "Argument vergessen →"
   },
   {
    "von": "none",
