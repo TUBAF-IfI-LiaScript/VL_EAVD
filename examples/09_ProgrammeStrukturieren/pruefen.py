@@ -1,4 +1,4 @@
-"""Prüfungen an den Grenzen für die Funktionen aus Vorlesung 07.
+"""Prüfungen mit assert an den Grenzen für die Funktionen aus Vorlesung 07.
 
 Kleine, von Hand gebaute Werte statt der echten Dateien: So weiß man das
 richtige Ergebnis, bevor man rechnet.
