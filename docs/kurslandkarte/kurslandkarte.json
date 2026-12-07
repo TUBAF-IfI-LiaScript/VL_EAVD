@@ -427,7 +427,7 @@
    "wann": "KW 50 · 7.–11.12.",
    "wann_kurz": "KW 50",
    "leitfrage": "Zeigt Chemnitz denselben Rückgang wie der Fichtelberg?",
-   "freigegeben": false,
+   "freigegeben": true,
    "status": "ausgearbeitet",
    "block": 2,
    "pdf": "../pdf/07_Funktionen.pdf",
