@@ -46,7 +46,7 @@ assert len(TERMINE) == 15
 # Nach jeder Vorlesung: Vorschläge der Studierenden einarbeiten, dann hier ergänzen.
 FREIGEGEBEN = {0, 1, 2, 3, 4, 5, 6, 7}
 # PDFs schon vor der Vorlesung, damit Studierende darin mitschreiben können (Begriffe bis zur Freigabe blass als Ausblick).
-PDF_VORAB = {1, 2, 3, 4, 5, 6, 7}
+PDF_VORAB = {1, 2, 3, 4, 5, 6, 7, 8}
 if "--freigegeben" in sys.argv:   # für das Makefile: Dateien der freigegebenen Vorlesungen
     print(" ".join(DATEIEN[v] for v in sorted(FREIGEGEBEN)))
     sys.exit()
@@ -67,12 +67,12 @@ B = [
     ("zaehler", "Datenerhebung", "erhebung", 0, 'Praktische Inhalte', 1, 0, "Messdaten entstehen nicht von selbst: Ein Sensor wandelt etwas Physikalisches in Zahlen um, ein Programm entscheidet, was davon festgehalten wird.", None),
     ("annahmen", "Annahmen im Programm", "erhebung", 0, 'Wo soll das hinführen?', 1, 0, "Grenzwerte, Schwellen und Zeitfenster im Code legen fest, was als Ergebnis herauskommt — ohne dass eine Fehlermeldung darauf hinweist.", "„Es funktioniert, also stimmt das Ergebnis.“"),
     ("sensorlog", "Sensorprotokoll", "erhebung", 1, 'Aufgabe 2: Der Personenzähler', 2, 0, "Die Zeitstempel des Personenzählers — mühsam in der Tabellenkalkulation auszuwerten (Aufgabe 2).", None),
-    ("micropy", "MicroPython", "erhebung", 8, 'Der Aufbau', 1, 0, "Python auf dem Mikrocontroller — dieselbe Sprache, andere Hardware.", None),
-    ("sensor", "Sensor", "erhebung", 8, 'Der Aufbau', 1, 0, "Wandelt eine physikalische Größe in eine Zahl um — mit Genauigkeit, Messort und Ausfallrisiko.", None),
-    ("seriell", "serielle Ausgabe", "erhebung", 8, 'Live: Wir messen', 2, 0, "Der Mikrocontroller schickt Messwerte als Textzeilen an den Rechner, dort werden sie mitgeschrieben.", None),
-    ("messfehler", "Messfehler", "erhebung", 8, 'Was schiefgeht', 1, 0, "Annahmen im Messprogramm werden verletzt — sichtbar im Datenstrom, aber ohne Fehlermeldung.", "„Ein Sensor misst, was draufsteht.“"),
-    ("zeitstempel", "Zeitstempel", "erhebung", 8, 'Was schiefgeht', 2, 0, "Entsteht beim Empfang oder Schreiben — nicht unbedingt im Moment des Ereignisses.", "„Ein Zeitstempel ist die Zeit des Ereignisses.“"),
-    ("messdatei", "eigene Messdatei", "erhebung", 8, 'Die Daten kommen wieder', 2, 0, "Die in der Demonstration aufgezeichneten Daten kommen im Januar als Analysebeispiel zurück.", None),
+    ("micropy", "MicroPython", "erhebung", 8, 'Unser Messgerät: Arduino Nano 33 BLE Sense Rev 2', 1, 0, "Python auf dem Mikrocontroller — dieselbe Sprache, andere Hardware.", None),
+    ("sensor", "Sensor", "erhebung", 8, 'Sensoren und Mikrocontroller', 1, 0, "Wandelt eine physikalische Größe in eine Zahl um — mit Genauigkeit, Messort und Ausfallrisiko.", None),
+    ("seriell", "serielle Ausgabe", "erhebung", 8, 'Aufwärmen: Wie warm und feucht ist es hier?', 2, 0, "Der Mikrocontroller schickt Messwerte als Textzeilen an den Rechner, dort werden sie mitgeschrieben.", None),
+    ("messfehler", "Messfehler", "erhebung", 8, 'Typische Fehlvorstellung: Der Sensor hat den Wert schon', 1, 0, "Annahmen im Messprogramm werden verletzt — sichtbar im Datenstrom, aber ohne Fehlermeldung.", "„Ein Sensor misst, was draufsteht.“"),
+    ("zeitstempel", "Zeitstempel", "erhebung", 8, 'Das Programm Zeile für Zeile', 2, 0, "Entsteht beim Empfang oder Schreiben — nicht unbedingt im Moment des Ereignisses.", "„Ein Zeitstempel ist die Zeit des Ereignisses.“"),
+    ("messdatei", "eigene Messdatei", "erhebung", 8, 'Ausblick', 2, 0, "Die in der Demonstration aufgezeichneten Daten kommen im Januar als Analysebeispiel zurück.", None),
 
     # --- Denken & Kontrollfluss
     ("blockly", "Programmdarstellung: Blöcke oder Text", "denken", 0, 'Blöcke oder Text', 2, 0, "Zwei Ansichten auf dasselbe Programm: Blöcke zusammenschieben oder Python tippen.", None),
