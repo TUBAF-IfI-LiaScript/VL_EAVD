@@ -68,3 +68,7 @@ Besonderheiten:
 * Lücken von Juni 1901 bis Dezember 1934 und von März 1945 bis Mai 1946.
 * Standortwechsel im Mai 1976 (357 m → 416 m). Das Verhältnis Freiberg/Chemnitz springt dabei von 1,04 (1946–1975) auf 1,13 — auch die Referenz ist also nicht über den ganzen Zeitraum homogen.
 * Gerätewechsel am heutigen Standort: Hellmann → NG 200 (1988) → PLUVIO (2006) → rain[e]H3 (2019).
+
+## `klopfen/` — eigene Messung, Vorlesung 08
+
+Klopfen auf einen Schreibtisch, aufgezeichnet mit dem Beschleunigungssensor eines Arduino Nano 33 BLE Sense Rev 2 (MicroPython). `klopfen_2026-12-14.csv` enthält 35 Sekunden (29 716 Zeilen `ms;x;y;z`); Gerät, Einstellungen und bekannte Fehler stehen in `LIESMICH.txt`. Eigene Erhebung, Lizenz CC BY 4.0.

@@ -1,0 +1,14 @@
+Datei:     klopfen_2026-12-14.csv
+Inhalt:    Klopfen auf einen Schreibtisch, 35 Sekunden, 29 716 Zeilen
+           (Ausschnitt 10 bis 45 s einer Aufnahme von 90 s)
+Gerät:     Arduino Nano 33 BLE Sense Rev 2, MicroPython 1.29.0
+Sensor:    BMI270, Messbereich ±16 g, bestellt 800 Werte/s;
+           über USB kommen etwa 850 Zeilen/s an (Werte teils doppelt)
+Spalten:   ms = Millisekunden seit Start des Boards (keine Uhrzeit!)
+           x, y, z = Beschleunigung in g, drei Nachkommastellen
+Ort:       Board flach auf dem Tisch, Freiberg, 14.12.2026
+Geplant:   neun Klopfer in drei Gruppen zu drei
+Bekannt:   Treiber bmi270 setzt die Messrate falsch, nur 400 und 800 stimmen
+Programm:  strom2.py (wie tuer.py aus Vorlesung 08, mit Zeitbegrenzung)
+Lizenz:    CC BY 4.0, Erhebung, Analyse und Visualisierung digitaler Daten,
+           TU Bergakademie Freiberg
